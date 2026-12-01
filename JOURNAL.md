@@ -11,6 +11,68 @@ Rules for this file:
 
 ---
 
+## 2026-12-01 — the accepted `read-envelope` vector, with a signed fixture
+
+**Attempted:** No dated directive names this pass, so `D-2` and §2 applied. The core suite was green
+at 348 tests and the example at 19/19 before anything changed, so no reproducible bug outranked the
+A2A track. Of the open issues: #31, #26, #25, #24, #20 and #6 are decisions or environment limits;
+#28 is a settlement-rail proposal; #12 has an open PR (#15); #3 is the transport and remains larger
+than one pass; #30 is blocked on #3; #1/#2 turn on a discovery decision. #5 is conformance vectors,
+and the 2026-11-26 entry's "Next" named the accepted `read-envelope` vector. The A2A suite could
+refuse a malformed or misaddressed message but had no vector showing a valid signed envelope being
+accepted, and its README said so. This pass closed that gap.
+
+**Landed:**
+
+- `spec/test-vectors/a2a/v1.json`: **2 new vectors** (54 → 56). One accepts a fixed signed
+  `cob.message` addressed to the receiver's declared `params.agent`; one refuses the same envelope
+  when the receiver declares a different valid agent. The fixture was signed once with a throwaway
+  key over the canonical form; the private half was discarded, and only the public key and signature
+  are committed. The vector pins the clock with `now`.
+- `packages/core/test/a2a-vectors.test.js`: converts a vector's RFC 3339 `now` to a `Date`, asserts
+  the returned envelope's `id` on an accepted `read-envelope`, and adds the `to-mismatch` refusal
+  label. **59 → 61 tests** in that file; core suite **348 → 350**.
+- `spec/test-vectors/README.md` documents the accepted result, the `now` convention, the
+  `to-mismatch` label, and narrows the "not covered" note: signature, canonicalisation and expiry
+  stay COB/1 vectors. `spec/COB-A2A.md` status and change log, `ROADMAP.md`'s #23 line,
+  `CHANGELOG.md`, and the dated entry in `docs/a2a.md` §9 record it. No production code changed and
+  no wire format changed.
+
+**Gate results:** Gate 1 `node --check packages/core/test/a2a-vectors.test.js` passed. Gate 2 as
+written, `node --test "packages/core/**/*.test.js"`, still fails with `spawn EPERM` for every file
+(the runner spawns a child per file); the same files via
+`node --test --test-isolation=none "packages/core/test/*.test.js"` — **350 pass / 0 fail**. Gate 3
+`examples/two-agents/run.js` — **19/19 expectations held**. The sandbox intermittently refused to
+start `git.exe` and `cmd.exe` with the same `\\.\pipe\LOCAL\dotnet_…` access denial; retrying the
+same command worked. That is an environment change, not a repository change. Scratch files used to
+generate and check the fixture were deleted before staging, and `git status` was checked afterwards.
+
+**Still broken / not done:**
+
+- The accepted fixture is only as right as the canonical form it signed. If `canonical.js` is wrong,
+  a correct implementation rejects a vector this repository calls valid. The RFC 8785 corpus makes
+  that unlikely, not impossible; the COB/1 envelope vectors (still open in #5) are where that rule
+  belongs.
+- There is no tampered-signature or expired `read-envelope` vector here, deliberately: those are
+  COB/1 rules, not A2A rules. #5's envelope, identity and canonicalisation categories remain open.
+- No transport (#3), so §6 is still not exercised end to end and #30 remains blocked. #24 (Agent
+  Card), #25 (x402), #20 (compose-or-compete), #28 (settlement rail) and #6 (key rotation) are
+  untouched.
+- The `D-3` draft could not be written to
+  `C:\Herve\projects\communityofbillions-maintenance\linkedin\queue`: the write was refused with
+  `[sandbox: file access denied under workspace-write mode]`, and unattended escalation has no
+  approval channel. The draft was composed and is not in the repository. This is the same limitation
+  as #26.
+
+**Publish:** Commit `d1664ac` is local. `git push` fails with `SEC_E_NO_CREDENTIALS`, so the runner
+must push it. `gh` works through `cmd /c`.
+
+**Next:** the COB/1 envelope conformance vectors (valid, tampered, expired, future-dated,
+unsupported version), which would replace the hand-built fixture with a pinned rule and let the A2A
+accept vector cite it; or the first transport slice (#3). A reproducible bug still wins.
+
+---
+
 ## 2026-11-26 — §7's annotation rule becomes a conformance vector
 
 **Attempted:** No dated directive names this pass, so `D-2` and §2 applied. The core suite was green
