@@ -712,3 +712,31 @@ about the rule rather than about what the rule says.
 **Not done:** the annotation is still unsigned and display-only; the envelope in the check vectors is
 only a `{ "type": … }` carrier, not a verified envelope; the accepted `read-envelope` vector still
 needs a signed fixture; #3 (transport) and #30 remain blocked; #24, #25 and #20 are untouched.
+
+### 2026-12-01 — the accepted `read-envelope` vector, with a fixed signed fixture
+
+**Read:** `spec/COB-A2A.md` §3 and §5, the `read-envelope` vectors in
+`spec/test-vectors/a2a/v1.json`, `readCobEnvelope` in `packages/core/src/a2a.js`, and the scope note in
+`spec/test-vectors/README.md`. No external specification was read this pass, so nothing below is a new
+claim about A2A.
+
+**Changed:** two vectors close the accept-path gap. One accepts a fixed signed `cob.message` whose
+`to` is the receiver's declared `params.agent`; the other refuses the same envelope when the receiver
+declares a different agent. The fixture was signed once with a throwaway key over the canonical form;
+the private half was discarded and only the public key and signature are committed. The vector pins
+the clock with `now`, the runner converts that RFC 3339 string to a `Date`, and it asserts the returned
+envelope's `id` so a vector cannot pass on the wrong object. The runner also gains a `to-mismatch`
+refusal label. `spec/COB-A2A.md`'s status sentence, its change log and `ROADMAP.md`'s #23 line no longer
+say the accept path has no vector. No wire change.
+
+**The uncomfortable part:** the previous README said a signed vector "belongs to the COB/1 vectors,
+not to the A2A file", and this pass added one anyway. The distinction it now draws is narrow: the
+vector pins the A2A accept path and the `to` check, not the signature rule. That is defensible, but it
+is still true that the fixture can only be right if the canonical form is right. The RFC 8785 corpus
+run by `canonical.test.js` makes a wrong fixture less likely; it does not make this vector a substitute
+for the COB/1 envelope vectors. If a later pass finds the fixture disagrees with a correct
+canonicaliser, the fixture is the thing to fix.
+
+**Not done:** no tampered-signature or expired vector here, because those are COB/1 rules; #3
+(transport) still leaves §6 unproven end to end and #30 blocked; #24, #25 and #20 are untouched; #5's
+envelope, identity and canonicalisation categories are still open.

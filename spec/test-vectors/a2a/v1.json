@@ -394,6 +394,88 @@
       }
     },
     {
+      "name": "read-accepts-a-signed-envelope-addressed-to-the-receiver",
+      "rule": "§3, §5",
+      "operation": "read-envelope",
+      "input": {
+        "message": {
+          "role": "agent",
+          "extensions": [
+            "https://github.com/withinaz/communityofbillions/a2a/cob/v1"
+          ],
+          "metadata": {
+            "cob.envelope": {
+              "cob": "1",
+              "id": "env_a2a_vector_v1",
+              "type": "cob.message",
+              "from": "cob:agent:FeLUMT2RcG1Hy4IKJVz2_vQu3MLCRQdj8Dc2wbgkXAo",
+              "to": "cob:agent:pJzntmamIPCI7payLYsWD06GOsKBg4Uqkr-KOGUWC2k",
+              "created": "2026-12-01T08:00:00.000Z",
+              "expires": "2026-12-01T09:00:00.000Z",
+              "nonce": "M4G53xBgiF1mtk3hR5BpTA",
+              "body": {
+                "text": "conformance fixture"
+              },
+              "sig": {
+                "alg": "Ed25519",
+                "key": "cob:agent:FeLUMT2RcG1Hy4IKJVz2_vQu3MLCRQdj8Dc2wbgkXAo",
+                "value": "vAVW6T4xUZr245_GX5YS6E3pmy9NZdtF_N8--nhkvSQH1hilt4dRhVPKCqxZcZB83PSX1fqH-yEqCdxkBt00Ag"
+              }
+            }
+          }
+        },
+        "options": {
+          "agent": "cob:agent:pJzntmamIPCI7payLYsWD06GOsKBg4Uqkr-KOGUWC2k",
+          "now": "2026-12-01T08:30:00Z"
+        }
+      },
+      "expected": {
+        "outcome": "accepted",
+        "id": "env_a2a_vector_v1"
+      }
+    },
+    {
+      "name": "read-refuses-an-envelope-addressed-to-another-agent",
+      "rule": "§3",
+      "operation": "read-envelope",
+      "input": {
+        "message": {
+          "role": "agent",
+          "extensions": [
+            "https://github.com/withinaz/communityofbillions/a2a/cob/v1"
+          ],
+          "metadata": {
+            "cob.envelope": {
+              "cob": "1",
+              "id": "env_a2a_vector_v1",
+              "type": "cob.message",
+              "from": "cob:agent:FeLUMT2RcG1Hy4IKJVz2_vQu3MLCRQdj8Dc2wbgkXAo",
+              "to": "cob:agent:pJzntmamIPCI7payLYsWD06GOsKBg4Uqkr-KOGUWC2k",
+              "created": "2026-12-01T08:00:00.000Z",
+              "expires": "2026-12-01T09:00:00.000Z",
+              "nonce": "M4G53xBgiF1mtk3hR5BpTA",
+              "body": {
+                "text": "conformance fixture"
+              },
+              "sig": {
+                "alg": "Ed25519",
+                "key": "cob:agent:FeLUMT2RcG1Hy4IKJVz2_vQu3MLCRQdj8Dc2wbgkXAo",
+                "value": "vAVW6T4xUZr245_GX5YS6E3pmy9NZdtF_N8--nhkvSQH1hilt4dRhVPKCqxZcZB83PSX1fqH-yEqCdxkBt00Ag"
+              }
+            }
+          }
+        },
+        "options": {
+          "agent": "cob:agent:9tQK3v1sVn0m2Yf4pQ7rLbXwZc8dHjKeSgUaNtMi5Pk",
+          "now": "2026-12-01T08:30:00Z"
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "to-mismatch"
+      }
+    },
+    {
       "name": "read-refuses-a-message-without-the-extension-uri",
       "rule": "§5",
       "operation": "read-envelope",

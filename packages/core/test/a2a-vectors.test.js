@@ -53,6 +53,7 @@ const REFUSALS = Object.freeze({
   'metadata-not-object': (error) => /message\.metadata must be an object/.test(error.message),
   'envelope-not-object': (error) => /must be a COB\/1 envelope object/.test(error.message),
   'not-echoed': (error) => /did not echo/.test(error.message),
+  'to-mismatch': (error) => /addressed to a different agent/.test(error.message),
 });
 
 /**
@@ -72,8 +73,20 @@ function call(operation, input) {
       return assertCobExtensionEchoed(input.header);
     case 'validate-declaration':
       return validateCobExtension(input.extension);
-    case 'read-envelope':
-      return readCobEnvelope(input.message, input.options);
+    case 'read-envelope': {
+      // A vector pins the clock with an RFC 3339 string; JSON has no Date. Without this the
+      // accepted fixture's expiry would depend on when the suite runs.
+      const options = input.options;
+      if (
+        options !== null &&
+        typeof options === 'object' &&
+        typeof (/** @type {Record<string, unknown>} */ (options).now) === 'string'
+      ) {
+        const pinned = /** @type {Record<string, unknown>} */ (options);
+        return readCobEnvelope(input.message, { ...pinned, now: new Date(String(pinned.now)) });
+      }
+      return readCobEnvelope(input.message, options);
+    }
     case 'read-payment-status':
       return readCobPaymentStatus(input.message);
     case 'check-payment-status':
@@ -122,6 +135,11 @@ function check(vector) {
   switch (expected.outcome) {
     case 'accepted':
       if ('agent' in expected) assert.equal(result, expected.agent);
+      // `read-envelope` returns the verified envelope; pinning its id keeps a vector from
+      // passing on the wrong object.
+      if ('id' in expected) {
+        assert.equal(/** @type {{ id?: string }} */ (result).id, expected.id);
+      }
       return;
     case 'parsed':
       assertSameNames(/** @type {string[]} */ (result), /** @type {string[]} */ (expected.names));

@@ -11,7 +11,7 @@ and canonicalisation categories are still open.
 
 | Path | Covers | Status |
 | --- | --- | --- |
-| `a2a/v1.json` | `spec/COB-A2A.md` §3–§7: declaration, message preconditions, activation and echo | partial, see below |
+| `a2a/v1.json` | `spec/COB-A2A.md` §3–§7: declaration, message preconditions, the accept/`to` check, activation and echo | partial, see below |
 | `cob1/v1.json` | `spec/COB-1.md` §8.1 and §8.4: amounts and receipt matching | partial, see below |
 
 ## Format `cob-conformance-vectors/1`
@@ -51,7 +51,7 @@ A file is one JSON object:
 | `with-activation` | `{ header }` | `{"outcome":"header","names":[…]}` |
 | `is-active` | `{ header, options }` | `{"outcome":"decided","active":true|false}` |
 | `assert-echo` | `{ header }` | `{"outcome":"accepted"}` |
-| `read-envelope` | `{ message, options }` | not yet exercised, see scope |
+| `read-envelope` | `{ message, options }` | `{"outcome":"accepted","id":"env_…"}` |
 | `read-payment-status` | `{ message }` | `{"outcome":"status","status":"settled"}`, or `null` for an ignored annotation |
 | `check-payment-status` | `{ message, envelope }` | `{"outcome":"checked","status":"settled","contradiction":false}` |
 | `validate-amount` | `{ amount, decimals }` | `{"outcome":"accepted"}` or a refusal |
@@ -62,6 +62,11 @@ A file is one JSON object:
 spacing or order; the vector checks *which* extension names it carries and whether one is repeated,
 not the exact string. In `with-activation`, the result MUST contain every name the input carried and
 MUST contain the `cob.a2a` URI exactly once.
+
+`read-envelope`'s `options` is passed to the receiver. A vector may include `now` as an RFC 3339
+string; the runner converts it to a `Date` so that an accepted fixture's expiry does not depend on
+when the suite runs. A vector without `now` is checked against the wall clock and must not depend on
+it.
 
 For `check-payment-status`, `contradiction` says whether §7's non-contradiction rule was broken; the
 problem's own code and message are implementation-defined, because §7 requires a report but does not
@@ -91,6 +96,7 @@ should map their own diagnostics to these labels:
 | `metadata-not-object` | the message's `metadata` is not an object |
 | `envelope-not-object` | `metadata["cob.envelope"]` is not an object |
 | `not-echoed` | the response does not name the extension URI |
+| `to-mismatch` | the envelope's `to` is not the receiver's declared agent id |
 | `format` | an amount is not a decimal string matching §8.1 |
 | `precision` | an amount has more fractional digits than the asset supports |
 
@@ -107,6 +113,11 @@ Each file records the specification its vectors were written from: `a2a/v1.json`
 accepted. The Node runners in `packages/core/test/` demonstrate that the reference implementation
 passes them; that is a check on the implementation, not the source of the vectors.
 
+The accepted `read-envelope` fixture is the one exception that needs signed bytes. It was signed once
+over the canonical form; the private half was then discarded, and the vector pins the clock. It
+asserts the A2A-level accept path and the `to` check, not the signature rule — see the scope note
+above.
+
 ## Scope
 
 ### `a2a/v1.json`
@@ -115,6 +126,8 @@ Covered:
 
 - §4: `required` absent or `false`, the exact URI, `params.agent`, unknown `params` keys.
 - §5: the message-level precondition that `extensions` names the URI and `cob.envelope` is an object.
+- §3: a signed envelope addressed to the receiver's declared `params.agent` is accepted; the same
+  envelope addressed to another agent is refused.
 - §6.1: the comma-separated request header, preserving other extensions, no duplicate URI.
 - §6.2: activation requires both the server's declaration and the request header.
 - §6.4: the response echo.
@@ -125,9 +138,12 @@ Covered:
 
 Not covered yet, and deliberately so:
 
-- **Accepted `read-envelope` and signature verification.** A vector that a receiver accepts needs a
-  signed envelope. Writing one now would pin one signer's bytes before the COB/1 envelope vectors
-  exist; the signature rule belongs to those vectors, not to the A2A file.
+- **Signature, canonicalisation and expiry rules.** The accepted vector proves that a valid signed
+  envelope addressed to the receiver is accepted, but the rules that make it valid belong to the
+  COB/1 envelope vectors (issue #5), not to the A2A file. Its fixture is one `cob.message` signed by
+  a throwaway key whose private half was discarded after signing; it is a fixed public artifact, not
+  a key anyone can reuse. There is no tampered-signature or expired vector here, because those
+  would pin COB/1 rules in the wrong file.
 - **`attachCobEnvelope`.** It is the producer-side counterpart of §5 and has no rule of its own; it is
   tested in `packages/core/test/a2a.test.js` instead.
 - **Activation outside an HTTP request.** §10.2 is an open question, not a rule.

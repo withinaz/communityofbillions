@@ -1,7 +1,7 @@
 # `cob.a2a` — the COB/1 envelope as an A2A extension
 
 **Version:** 0.1 (draft)
-**Status:** 🚧 Draft — reference adapter in `packages/core` (declaration, metadata, and header activation); conformance vectors for §4–§7 in [`test-vectors/a2a/v1.json`](test-vectors/a2a/v1.json); no transport binding exercises §6 end to end
+**Status:** 🚧 Draft — reference adapter in `packages/core` (declaration, metadata, and header activation); conformance vectors for §3–§7 in [`test-vectors/a2a/v1.json`](test-vectors/a2a/v1.json), including the signed-envelope accept path; no transport binding exercises §6 end to end
 **Extension URI:** `https://github.com/withinaz/communityofbillions/a2a/cob/v1`
 **Licence:** CC-BY-4.0
 
@@ -23,11 +23,12 @@ This is a **draft**. It is written normatively — `MUST` and `SHOULD` mean what
 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) says — because an implementer needs something
 exact to follow. The declaration and metadata placement in §4–§5, and the header helpers for
 activation in §6, have a reference adapter with tests in `packages/core`. The declaration, message
-preconditions, activation, echo, and the annotation rule are also pinned by hand-written vectors in
-[`test-vectors/a2a/v1.json`](test-vectors/a2a/v1.json). Nothing is attached to a transport yet, so no
-end-to-end exchange proves §6, and the signature-dependent accept path has no vector yet. A change to
-any rule below is a breaking change and **MUST** use a new extension URI; a change to the envelope is
-COB/1's business, not this document's.
+preconditions, activation, echo, the `to` check, and the annotation rule are also pinned by
+hand-written vectors in [`test-vectors/a2a/v1.json`](test-vectors/a2a/v1.json); one of them accepts a
+fixed signed envelope addressed to the receiver. Signature, canonicalisation and expiry are COB/1's
+rules and stay in the COB/1 vectors, not here. Nothing is attached to a transport yet, so no
+end-to-end exchange proves §6. A change to any rule below is a breaking change and **MUST** use a new
+extension URI; a change to the envelope is COB/1's business, not this document's.
 
 The extension URI is an identifier, not an endpoint. Until the project has a documentation site, the
 canonical text of v1 is this file; the URI itself is not yet expected to resolve.
@@ -280,6 +281,7 @@ being *displayed*.
 | 0.1 | 2026-11-12 | Conformance vectors for §4–§6 and §7's annotation rule in `spec/test-vectors/a2a/v1.json`, consumed by `packages/core/test/a2a-vectors.test.js`. No normative change. |
 | 0.1 | 2026-11-24 | Reference adapter for §7's annotation rules: unknown values are ignored and a receipt annotated outside `submitted`/`settled` is reported without rejecting the envelope. No normative change. |
 | 0.1 | 2026-11-26 | §7 now names the four annotations that contradict a `cob.payment.receipt` (`requested`, `authorized`, `failed`, `expired`) and the two that do not (`submitted`, `settled`); vectors pin the six allowed values, the ignored values, and the non-contradiction rule. This closes the §7 gap the 2026-11-12 row named before its vectors existed. No wire change. |
+| 0.1 | 2026-12-01 | Vectors add the §3 accept path: a fixed signed envelope addressed to the receiver's `params.agent` is accepted, and the same envelope addressed to another agent is refused. Signature, canonicalisation and expiry remain COB/1 vectors. No wire change. |
 
 ---
 
