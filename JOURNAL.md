@@ -11,6 +11,70 @@ Rules for this file:
 
 ---
 
+## 2026-12-03 — the COB/1 envelope gains a signed conformance slice
+
+**Attempted:** No dated directive names this pass, so `D-2` and §2 applied. The core suite was green
+at 350 tests and the example at 19/19 before anything changed, so no reproducible bug outranked the
+A2A track. The A2A track's remaining piece is transport (#3): the adapter, activation/echo helpers,
+and §3–§7 vectors already exist, and #30 is explicitly blocked on #3, which is larger than one pass.
+Of the other open issues, #31, #26, #25, #24, #20 and #6 are decisions, environment limits, or runner
+changes; #28 is a settlement-rail proposal; #12 is a docs diagram; #3, #2 and #1 remain Phase 1 work
+larger than one pass. #5 is conformance vectors, and the 2026-12-01 entry's "Next" named its envelope
+category. The repository could verify envelopes but could not show another implementation *what* the
+rules require: signature, expiry, the future-created skew, and the version refusal had no vectors.
+This pass closed that gap.
+
+**Landed:**
+
+- `spec/test-vectors/cob1/v1.json`: **5 new vectors** (30 → 35). A signed `cob.message` is accepted
+  inside its window; the same envelope with a `body` changed after signing is refused as
+  `signature`; the same envelope is refused as `expired` when the pinned clock is past `expires`, and
+  as `future-dated` when it is before `created` plus the skew; an unsupported `cob` version is refused
+  as `version`. One throwaway key signed the fixture once; the private half was discarded in the
+  minting process and only the public envelope is committed. Accepted vectors assert the returned
+  envelope's `id`, so one cannot pass on the wrong object.
+- `packages/core/test/cob1-vectors.test.js`: adds the `verify-envelope` operation and four refusal
+  labels. A refusal now names the error class its rule maps to as well as a diagnostic predicate, so
+  `signature` and `expired` are checked against `SignatureError` and `ExpiredError`, not a generic
+  `ValidationError`. **36 → 41 tests** in that file; core suite **350 → 355**.
+- `spec/test-vectors/README.md` documents the operation, the pinned-clock rule, the four new labels,
+  and narrows the scope note: the envelope category is partly covered, not closed. `spec/COB-1.md`
+  §4.3 links the vectors and its change log records the link; `ROADMAP.md`'s #5 line says which parts
+  landed and which remain. No production code and no wire format changed.
+
+**Gate results:** Gate 1 `node --check packages/core/test/cob1-vectors.test.js` passed. Gate 2 as
+written, `node --test "packages/core/**/*.test.js"`, still fails with `spawn EPERM` for every file;
+the same files via `node --test --test-isolation=none "packages/core/test/*.test.js"` — **355 pass /
+0 fail**. Gate 3 `examples/two-agents/run.js` — **19/19 expectations held**. Direct child launches
+from the shell were intermittently refused with `[sandbox: file access denied]` on
+`\\.\pipe\LOCAL\dotnet_…`; `Start-Process` with file redirection ran every command, and the tests
+themselves were run for real. That is an environment change, not a repository change.
+
+**Still broken / not done:**
+
+- The envelope category is only partly closed. §4.3 step 3's other structural refusals (`id`, `type`,
+  `from`/`to`, instants, `nonce`, `body`, the shape of `sig`) have no vectors, and §4.3 step 9's `to`
+  check is still pinned only at the A2A layer, where `expectTo` is set. The `version` vector is the
+  first structural refusal, not the set.
+- The fixture is only as right as the canonical form it signed. If `canonical.js` is wrong, a correct
+  implementation rejects a vector this repository calls valid. The RFC 8785 corpus makes that
+  unlikely, not impossible.
+- Identity and canonicalisation remain open in #5; canonicalisation still needs a documented encoding
+  for values JSON cannot express.
+- No transport (#3), so §6 is still not exercised end to end and #30 remains blocked. #24 (Agent
+  Card), #25 (x402), #20 (compose-or-compete), #28 (settlement rail) and #6 (key rotation) are
+  untouched.
+- This pass did not touch A2A, so it produced no `D-3` draft.
+
+**Publish:** This pass's commit is local. `git push` fails with `SEC_E_NO_CREDENTIALS`, so the
+runner must push it.
+
+**Next:** the remaining §4.3 structural refusals, which would close the envelope category except the
+`to` check; or the identity vectors (agent-id parsing, boundary lengths, invalid characters), which
+are self-contained and do not need signed bytes. A reproducible bug still wins.
+
+---
+
 ## 2026-12-01 — the accepted `read-envelope` vector, with a signed fixture
 
 **Attempted:** No dated directive names this pass, so `D-2` and §2 applied. The core suite was green

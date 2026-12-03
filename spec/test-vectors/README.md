@@ -4,7 +4,7 @@ Machine-readable vectors for testing an implementation of COB/1 and its extensio
 specification rather than against the reference implementation.
 
 This directory holds slices of issue [#5](https://github.com/withinaz/communityofbillions/issues/5).
-It now covers `cob.a2a` and the COB/1 amount and receipt-matching rules; the COB/1 envelope, identity
+It now covers `cob.a2a` and the COB/1 envelope, amount and receipt-matching rules; the COB/1 identity
 and canonicalisation categories are still open.
 
 ## Files
@@ -12,7 +12,7 @@ and canonicalisation categories are still open.
 | Path | Covers | Status |
 | --- | --- | --- |
 | `a2a/v1.json` | `spec/COB-A2A.md` §3–§7: declaration, message preconditions, the accept/`to` check, activation and echo | partial, see below |
-| `cob1/v1.json` | `spec/COB-1.md` §8.1 and §8.4: amounts and receipt matching | partial, see below |
+| `cob1/v1.json` | `spec/COB-1.md` §4.3, §5, §8.1 and §8.4: envelope verification, amounts, receipt matching | partial, see below |
 
 ## Format `cob-conformance-vectors/1`
 
@@ -54,6 +54,7 @@ A file is one JSON object:
 | `read-envelope` | `{ message, options }` | `{"outcome":"accepted","id":"env_…"}` |
 | `read-payment-status` | `{ message }` | `{"outcome":"status","status":"settled"}`, or `null` for an ignored annotation |
 | `check-payment-status` | `{ message, envelope }` | `{"outcome":"checked","status":"settled","contradiction":false}` |
+| `verify-envelope` | `{ envelope, now }` | `{"outcome":"accepted","id":"env_…"}` or a refusal |
 | `validate-amount` | `{ amount, decimals }` | `{"outcome":"accepted"}` or a refusal |
 | `compare-amounts` | `{ left, right, decimals }` | `{"outcome":"decided","equal":true|false}` |
 | `match-receipt` | `{ request, receipt }` | `{"outcome":"settled"}`, or `{"outcome":"mismatched","problem":"CODE"}` |
@@ -67,6 +68,11 @@ MUST contain the `cob.a2a` URI exactly once.
 string; the runner converts it to a `Date` so that an accepted fixture's expiry does not depend on
 when the suite runs. A vector without `now` is checked against the wall clock and must not depend on
 it.
+
+`verify-envelope` takes `now` at the top level, with the same conversion. The accepted fixture pins
+it inside the envelope's validity window; the expired and future-dated vectors use the same signed
+envelope with the clock moved past one end of that window, so those vectors differ from the accepted
+one only in time, not in bytes.
 
 For `check-payment-status`, `contradiction` says whether §7's non-contradiction rule was broken; the
 problem's own code and message are implementation-defined, because §7 requires a report but does not
@@ -97,6 +103,10 @@ should map their own diagnostics to these labels:
 | `envelope-not-object` | `metadata["cob.envelope"]` is not an object |
 | `not-echoed` | the response does not name the extension URI |
 | `to-mismatch` | the envelope's `to` is not the receiver's declared agent id |
+| `version` | `cob` is not `"1"` |
+| `signature` | the signature does not verify against `from` |
+| `expired` | `expires` is at or before the verified clock |
+| `future-dated` | `created` is after the verified clock plus the skew allowance |
 | `format` | an amount is not a decimal string matching §8.1 |
 | `precision` | an amount has more fractional digits than the asset supports |
 
@@ -108,15 +118,17 @@ report every failure into a conformance requirement.
 ## Provenance
 
 Each file records the specification its vectors were written from: `a2a/v1.json` from
-`spec/COB-A2A.md`, `cob1/v1.json` from `spec/COB-1.md` §8. They were not exported from
+`spec/COB-A2A.md`, `cob1/v1.json` from `spec/COB-1.md` §4.3, §5 and §8. They were not exported from
 `packages/core`, and a vector that merely recorded what the implementation happens to do would not be
 accepted. The Node runners in `packages/core/test/` demonstrate that the reference implementation
 passes them; that is a check on the implementation, not the source of the vectors.
 
-The accepted `read-envelope` fixture is the one exception that needs signed bytes. It was signed once
-over the canonical form; the private half was then discarded, and the vector pins the clock. It
-asserts the A2A-level accept path and the `to` check, not the signature rule — see the scope note
-above.
+The two signed fixtures are the exception that needs signed bytes. Each was signed once over the
+canonical form; the private half was then discarded, and the vectors pin the clock. The
+`read-envelope` fixture asserts the A2A-level accept path and the `to` check, not the signature rule.
+The `verify-envelope` fixture pins the COB/1 signature and expiry rules, and the tampered, expired
+and future-dated vectors are that same public envelope with one field changed or the clock moved.
+Both are fixed public artifacts, not keys anyone can reuse.
 
 ## Scope
 
@@ -140,10 +152,10 @@ Not covered yet, and deliberately so:
 
 - **Signature, canonicalisation and expiry rules.** The accepted vector proves that a valid signed
   envelope addressed to the receiver is accepted, but the rules that make it valid belong to the
-  COB/1 envelope vectors (issue #5), not to the A2A file. Its fixture is one `cob.message` signed by
-  a throwaway key whose private half was discarded after signing; it is a fixed public artifact, not
-  a key anyone can reuse. There is no tampered-signature or expired vector here, because those
-  would pin COB/1 rules in the wrong file.
+  COB/1 envelope vectors (issue #5), not to the A2A file. Those rules now have their own vectors; the
+  fixture here is one `cob.message` signed by a throwaway key whose private half was discarded after
+  signing. There is still no tampered-signature or expired vector here, because those would pin COB/1
+  rules in the wrong file.
 - **`attachCobEnvelope`.** It is the producer-side counterpart of §5 and has no rule of its own; it is
   tested in `packages/core/test/a2a.test.js` instead.
 - **Activation outside an HTTP request.** §10.2 is an open question, not a rule.
@@ -152,6 +164,10 @@ Not covered yet, and deliberately so:
 
 Covered:
 
+- §4.3: a signed `cob.message` verifies; a `body` changed after signing is refused as `signature`;
+  an unsupported `cob` version is refused as `version`.
+- §5: the same signed envelope is refused as `expired` once its `expires` has passed, and as
+  `future-dated` while its `created` is beyond the skew allowance.
 - §8.1: accepted decimal forms, the format refusals (number, exponent, sign, leading dot or zero,
   whitespace, empty, null), the precision refusal, and equality by base-unit value.
 - §8.4: one accepted match and one vector for each of the six failure codes. Underpayment and
@@ -160,10 +176,15 @@ Covered:
 
 Not covered yet, and deliberately so:
 
-- **The envelope, identity and canonicalisation categories.** They are the rest of issue #5. The
+- **The identity and canonicalisation categories.** They are the rest of issue #5. The
   canonicalisation refusals in §3 include values JSON cannot express (`undefined`, `NaN`, `bigint`,
   cycles), so that file needs a documented value encoding rather than plain JSON.
-- **Signature verification and expiry.** These need a signed envelope; see the A2A note above.
+- **Envelope structure beyond the version.** The malformed-field refusals of §4.3 step 3 (`id`,
+  `type`, `from`, `to`, the instants, `nonce`, `body`, and the shape of `sig`) are not vectors yet.
+  The `version` vector is the first of them, not the whole set.
+- **The `to` check at this layer.** §4.3 step 9 is pinned by the A2A accept/refuse pair with
+  `expectTo` set; `verify-envelope` does not pass `expectTo`, so a standalone COB/1 vector for it is
+  still open.
 - **`AMOUNT_MISSING` and `AMOUNT_UNCOMPARABLE`.** The reference implementation reports them, but §8.4
   does not name a failure code for an absent or incomparable amount, so they are not conformance
   claims yet.

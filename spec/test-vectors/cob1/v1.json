@@ -1,9 +1,134 @@
 {
   "format": "cob-conformance-vectors/1",
   "specification": "spec/COB-1.md",
-  "sections": "§8.1, §8.4",
-  "provenance": "Hand-written from the rules in spec/COB-1.md §8.1 and §8.4, not exported from packages/core. A vector states what the specification requires; the runner checks one implementation against it.",
+  "sections": "§4.3, §5, §8.1, §8.4",
+  "provenance": "Hand-written from the rules in spec/COB-1.md §4.3, §5, §8.1 and §8.4, not exported from packages/core. A vector states what the specification requires; the runner checks one implementation against it. The envelope fixture was signed once over the canonical form; the private half was discarded and only the public key and signature are committed.",
   "vectors": [
+    {
+      "name": "envelope-accepts-a-signed-message-inside-its-window",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": { "text": "hello" },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": { "outcome": "accepted", "id": "env_cob1-envelope-vector-0001" }
+    },
+    {
+      "name": "envelope-refuses-a-body-changed-after-signing",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": { "text": "goodbye" },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": { "outcome": "refused", "reason": "signature" }
+    },
+    {
+      "name": "envelope-refuses-an-expired-message",
+      "rule": "§5",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:10:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": { "text": "hello" },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": { "outcome": "refused", "reason": "expired" }
+    },
+    {
+      "name": "envelope-refuses-a-message-created-beyond-the-clock-skew",
+      "rule": "§5",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-02T23:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": { "text": "hello" },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": { "outcome": "refused", "reason": "future-dated" }
+    },
+    {
+      "name": "envelope-refuses-an-unsupported-version",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "2",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": { "text": "hello" },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": { "outcome": "refused", "reason": "version" }
+    },
     {
       "name": "amount-accepts-an-integer",
       "rule": "§8.1",

@@ -55,14 +55,23 @@ documented specification revision.
   values, its ignored values, and its non-contradiction rule for receipts and requests.
   `spec/test-vectors/README.md` defines the `cob-conformance-vectors/1` format, and
   `packages/core/test/a2a-vectors.test.js` runs them. This is the first slice of issue #5; the COB/1
-  envelope, identity and canonicalisation vectors are still open, and the signature, canonicalisation
-  and expiry rules behind the accepted fixture belong there, not in this file.
+  identity and canonicalisation vectors are still open, and the signature, canonicalisation and
+  expiry rules behind the accepted fixture belong to the COB/1 file, not to this one.
 - **COB/1 amount and receipt-matching conformance vectors**
   (`spec/test-vectors/cob1/v1.json`) — 30 hand-written vectors for `spec/COB-1.md` §8.1 and §8.4:
   accepted decimal forms, the format and precision refusals, equality by base-unit value, and one
   vector for each of the six receipt-matching failure codes. `packages/core/test/cob1-vectors.test.js`
-  runs them and fails if a §8.4 code is missing from the suite. The envelope, identity and
+  runs them and fails if a §8.4 code is missing from the suite. The COB/1 identity and
   canonicalisation categories remain open in issue #5.
+- **COB/1 envelope conformance vectors** (`spec/test-vectors/cob1/v1.json`) — 5 hand-written vectors
+  for `spec/COB-1.md` §4.3 and §5: a signed `cob.message` accepted inside its window, a `body` changed
+  after signing refused as `signature`, an expired envelope, one created beyond the skew allowance,
+  and an unsupported `cob` version. The fixture was signed once with a throwaway key whose private
+  half was discarded; the tampered, expired and future-dated vectors are that same public envelope
+  with one field changed or the clock moved. `packages/core/test/cob1-vectors.test.js` gains the
+  `verify-envelope` operation and refusal labels, and now runs 41 tests. Malformed fields other than
+  `cob`, the `to` check at this layer, and the identity and canonicalisation categories remain open
+  in issue #5.
 - **`allowUnlimited` policy field**, default `true`. It names the absence of a spending ceiling:
   with `maxAmount` empty, an amount is uncapped on any chain the policy allows. Today's behaviour
   is unchanged; the flag exists so that unbounded spending can require a visible act once the

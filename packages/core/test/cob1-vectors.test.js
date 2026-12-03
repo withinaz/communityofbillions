@@ -3,10 +3,13 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import {
+  ExpiredError,
+  SignatureError,
   ValidationError,
   compareAmounts,
   matchReceipt,
   parseAmountToBaseUnits,
+  verifyEnvelope,
 } from '../src/index.js';
 
 const SUITE_PATH = new URL('../../../spec/test-vectors/cob1/v1.json', import.meta.url);
@@ -18,7 +21,12 @@ const suite = JSON.parse(readFileSync(SUITE_PATH, 'utf8'));
  *
  * @type {readonly string[]}
  */
-const OPERATIONS = Object.freeze(['validate-amount', 'compare-amounts', 'match-receipt']);
+const OPERATIONS = Object.freeze([
+  'validate-amount',
+  'compare-amounts',
+  'match-receipt',
+  'verify-envelope',
+]);
 
 /**
  * The failure codes in COB/1 §8.4. A vector names one; the suite must exercise all of them.
@@ -35,15 +43,19 @@ const PROBLEMS = Object.freeze([
 ]);
 
 /**
- * A refusal label is a rule distinction, not a required message. These predicates map the
- * labels to the reference implementation's diagnostics, so a vector that refuses for the
- * wrong reason still fails.
+ * A refusal label is a rule distinction, not a required message. Each label names the error
+ * class the specification's rule maps to and a predicate for the reference implementation's
+ * diagnostic, so a vector that refuses for the wrong reason still fails.
  *
- * @type {Readonly<Record<string, (error: Error) => boolean>>}
+ * @type {Readonly<Record<string, { error: typeof ValidationError, message: RegExp }>>}
  */
 const REFUSALS = Object.freeze({
-  format: (error) => /must be a non-negative decimal string/.test(error.message),
-  precision: (error) => /has more precision than the asset supports/.test(error.message),
+  format: { error: ValidationError, message: /must be a non-negative decimal string/ },
+  precision: { error: ValidationError, message: /has more precision than the asset supports/ },
+  version: { error: ValidationError, message: /unsupported cob version/ },
+  signature: { error: SignatureError, message: /signature does not verify/ },
+  expired: { error: ExpiredError, message: /envelope has expired/ },
+  'future-dated': { error: ExpiredError, message: /created in the future/ },
 });
 
 /**
@@ -60,6 +72,10 @@ function call(operation, input) {
       return compareAmounts(input.left, input.right, input.decimals) === 0;
     case 'match-receipt':
       return matchReceipt(input.request, input.receipt);
+    case 'verify-envelope':
+      return verifyEnvelope(input.envelope, {
+        now: input.now === undefined ? new Date() : new Date(/** @type {string} */ (input.now)),
+      });
     default:
       throw new Error(`vector names an unknown operation: ${operation}`);
   }
@@ -73,14 +89,14 @@ function check(vector) {
 
   if (expected.outcome === 'refused') {
     assert.throws(() => call(operation, input), (error) => {
+      const rule = REFUSALS[/** @type {string} */ (expected.reason)];
+      assert.ok(rule, `${vector.name}: unknown refusal reason ${String(expected.reason)}`);
       assert.ok(
-        error instanceof ValidationError,
-        `${vector.name}: expected a ValidationError, got ${error?.constructor?.name ?? typeof error}`,
+        error instanceof rule.error,
+        `${vector.name}: expected a ${rule.error.name}, got ${error?.constructor?.name ?? typeof error}`,
       );
-      const predicate = REFUSALS[expected.reason];
-      assert.ok(predicate, `${vector.name}: unknown refusal reason ${String(expected.reason)}`);
       assert.ok(
-        predicate(error),
+        rule.message.test(error.message),
         `${vector.name}: refused for a different reason: ${error.message}`,
       );
       return true;
@@ -92,7 +108,15 @@ function check(vector) {
 
   switch (expected.outcome) {
     case 'accepted':
-      assert.equal(result, null);
+      if (operation === 'verify-envelope') {
+        assert.equal(
+          /** @type {Record<string, unknown>} */ (result).id,
+          expected.id,
+          `${vector.name}: accepted the wrong envelope`,
+        );
+      } else {
+        assert.equal(result, null);
+      }
       return;
     case 'decided':
       assert.equal(result, expected.equal);
@@ -118,7 +142,7 @@ function check(vector) {
   }
 }
 
-describe('COB/1 conformance vectors — amounts and receipt matching', () => {
+describe('COB/1 conformance vectors — envelope, amounts and receipt matching', () => {
   it('is a cob-conformance-vectors/1 suite for spec/COB-1.md', () => {
     assert.equal(suite.format, 'cob-conformance-vectors/1');
     assert.equal(suite.specification, 'spec/COB-1.md');

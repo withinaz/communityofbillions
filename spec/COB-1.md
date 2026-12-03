@@ -161,6 +161,12 @@ Steps 1–7 are structural and cryptographic. Steps 8–9 are contextual. An imp
 separate them so that a caller can archive and later re-verify an expired envelope without
 weakening the signature check.
 
+Machine-readable conformance vectors for §4.3 and §5 are in
+[`spec/test-vectors/cob1/v1.json`](test-vectors/cob1/v1.json): a signed message accepted inside its
+window, a body changed after signing, an expired envelope, one created beyond the skew allowance, and
+an unsupported `cob` version. They are written from this document, not exported from the reference
+implementation.
+
 ## 5. Time and expiry
 
 - `created` and `expires` **MUST** be RFC 3339 UTC instants, with a trailing `Z` and no offset:
@@ -410,3 +416,4 @@ lists them.
 | 0.1 | 2026-09-30 | `allowMainnet: true` is refused rather than honoured (issue #7). `allowUnlimited` added to the policy, default `true`. |
 | 0.1 | 2026-11-17 | §7 defines the bounded replay state, the retention window, and the rule that a premature eviction must be reported (issue #4). `ReplayCache` is the reference implementation. |
 | 0.1 | 2026-11-19 | §8 links conformance vectors for amounts and receipt matching (issue #5). No rule changed. |
+| 0.1 | 2026-12-03 | §4.3 links conformance vectors for envelope verification and expiry (issue #5). No rule changed. |
