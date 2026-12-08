@@ -69,9 +69,16 @@ documented specification revision.
   and an unsupported `cob` version. The fixture was signed once with a throwaway key whose private
   half was discarded; the tampered, expired and future-dated vectors are that same public envelope
   with one field changed or the clock moved. `packages/core/test/cob1-vectors.test.js` gains the
-  `verify-envelope` operation and refusal labels, and now runs 41 tests. Malformed fields other than
-  `cob`, the `to` check at this layer, and the identity and canonicalisation categories remain open
+  `verify-envelope` operation and refusal labels, and now runs 41 tests. The structural refusals and
+  the `to` check followed in the next pass; the identity and canonicalisation categories remain open
   in issue #5.
+- **COB/1 envelope structural conformance vectors** (`spec/test-vectors/cob1/v1.json`) — 15 more
+  hand-written vectors complete §4.3's envelope category: a malformed value for each member in steps
+  1–3 (a non-object envelope, `id`, `type`, `from`, `to`, `created`, `expires`, `nonce`, `body`), the
+  `expires > created` rule, each check on `sig` (`alg`, `key`, the 64-byte `value`), and the addressee
+  check of step 9. `verify-envelope` now accepts an optional `expectTo`, so the `to` check is pinned
+  in the COB/1 file rather than borrowed from the A2A accept path. The suite is 50 vectors and 56
+  tests. No production code and no wire format changed.
 - **`allowUnlimited` policy field**, default `true`. It names the absence of a spending ceiling:
   with `maxAmount` empty, an amount is uncapped on any chain the policy allows. Today's behaviour
   is unchanged; the flag exists so that unbounded spending can require a visible act once the

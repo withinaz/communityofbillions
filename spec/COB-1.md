@@ -163,9 +163,11 @@ weakening the signature check.
 
 Machine-readable conformance vectors for §4.3 and §5 are in
 [`spec/test-vectors/cob1/v1.json`](test-vectors/cob1/v1.json): a signed message accepted inside its
-window, a body changed after signing, an expired envelope, one created beyond the skew allowance, and
-an unsupported `cob` version. They are written from this document, not exported from the reference
-implementation.
+window, a body changed after signing, an expired envelope, one created beyond the skew allowance, an
+unsupported `cob` version, a malformed value for each member in step 3, an unregistered `type`
+(step 4), `expires` not later than `created` (step 5), a signature object that breaks each of step 6's
+checks, and an addressee check that accepts the verifier's own id and refuses another agent. They are
+written from this document, not exported from the reference implementation.
 
 ## 5. Time and expiry
 
@@ -417,3 +419,4 @@ lists them.
 | 0.1 | 2026-11-17 | §7 defines the bounded replay state, the retention window, and the rule that a premature eviction must be reported (issue #4). `ReplayCache` is the reference implementation. |
 | 0.1 | 2026-11-19 | §8 links conformance vectors for amounts and receipt matching (issue #5). No rule changed. |
 | 0.1 | 2026-12-03 | §4.3 links conformance vectors for envelope verification and expiry (issue #5). No rule changed. |
+| 0.1 | 2026-12-08 | §4.3's vectors now cover the structural refusals of steps 1–6 and the `to` check of step 9. No rule changed. |

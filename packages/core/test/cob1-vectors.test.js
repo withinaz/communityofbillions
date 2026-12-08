@@ -56,6 +56,20 @@ const REFUSALS = Object.freeze({
   signature: { error: SignatureError, message: /signature does not verify/ },
   expired: { error: ExpiredError, message: /envelope has expired/ },
   'future-dated': { error: ExpiredError, message: /created in the future/ },
+  'envelope-shape': { error: ValidationError, message: /envelope must be a plain object/ },
+  id: { error: ValidationError, message: /id must be a non-empty string/ },
+  type: { error: ValidationError, message: /type must be one of/ },
+  from: { error: ValidationError, message: /from must look like/ },
+  to: { error: ValidationError, message: /to must look like/ },
+  instant: { error: ValidationError, message: /must be an RFC 3339 UTC instant/ },
+  'expiry-order': { error: ValidationError, message: /expires must be later than created/ },
+  nonce: { error: ValidationError, message: /nonce must be at least 16 bytes/ },
+  body: { error: ValidationError, message: /body must be a plain object/ },
+  'sig-shape': { error: ValidationError, message: /sig must be an object with alg, key, and value/ },
+  'sig-alg': { error: ValidationError, message: /sig\.alg must be "Ed25519"/ },
+  'sig-key': { error: ValidationError, message: /sig\.key must equal from/ },
+  'sig-value': { error: ValidationError, message: /sig\.value must be a 64-byte/ },
+  'to-mismatch': { error: ValidationError, message: /addressed to a different agent/ },
 });
 
 /**
@@ -72,10 +86,14 @@ function call(operation, input) {
       return compareAmounts(input.left, input.right, input.decimals) === 0;
     case 'match-receipt':
       return matchReceipt(input.request, input.receipt);
-    case 'verify-envelope':
-      return verifyEnvelope(input.envelope, {
+    case 'verify-envelope': {
+      /** @type {{ now: Date, expectTo?: string }} */
+      const options = {
         now: input.now === undefined ? new Date() : new Date(/** @type {string} */ (input.now)),
-      });
+      };
+      if (input.expectTo !== undefined) options.expectTo = /** @type {string} */ (input.expectTo);
+      return verifyEnvelope(input.envelope, options);
+    }
     default:
       throw new Error(`vector names an unknown operation: ${operation}`);
   }

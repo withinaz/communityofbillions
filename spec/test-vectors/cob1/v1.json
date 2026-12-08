@@ -130,6 +130,434 @@
       "expected": { "outcome": "refused", "reason": "version" }
     },
     {
+      "name": "envelope-refuses-a-non-object",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": "not an envelope"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "envelope-shape"
+      }
+    },
+    {
+      "name": "envelope-refuses-an-empty-id",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "id"
+      }
+    },
+    {
+      "name": "envelope-refuses-an-unregistered-type",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.unknown",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "type"
+      }
+    },
+    {
+      "name": "envelope-refuses-a-malformed-from",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "not-an-agent",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "from"
+      }
+    },
+    {
+      "name": "envelope-refuses-a-malformed-to",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "not-an-agent",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "to"
+      }
+    },
+    {
+      "name": "envelope-refuses-a-created-that-is-not-an-instant",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "yesterday",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "instant"
+      }
+    },
+    {
+      "name": "envelope-refuses-expires-before-created",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-02T23:58:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "expiry-order"
+      }
+    },
+    {
+      "name": "envelope-refuses-a-short-nonce",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "short",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "nonce"
+      }
+    },
+    {
+      "name": "envelope-refuses-a-body-that-is-not-an-object",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": [],
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "body"
+      }
+    },
+    {
+      "name": "envelope-refuses-a-missing-signature",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "sig-shape"
+      }
+    },
+    {
+      "name": "envelope-refuses-a-signature-algorithm-other-than-ed25519",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "ES256",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "sig-alg"
+      }
+    },
+    {
+      "name": "envelope-refuses-a-signature-key-that-differs-from-from",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "sig-key"
+      }
+    },
+    {
+      "name": "envelope-refuses-a-signature-value-that-is-not-64-bytes",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy"
+          }
+        }
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "sig-value"
+      }
+    },
+    {
+      "name": "envelope-accepts-a-message-addressed-to-the-verifier",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        },
+        "expectTo": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk"
+      },
+      "expected": {
+        "outcome": "accepted",
+        "id": "env_cob1-envelope-vector-0001"
+      }
+    },
+    {
+      "name": "envelope-refuses-a-message-addressed-to-another-agent",
+      "rule": "§4.3",
+      "operation": "verify-envelope",
+      "input": {
+        "now": "2026-12-03T00:00:00.000Z",
+        "envelope": {
+          "cob": "1",
+          "id": "env_cob1-envelope-vector-0001",
+          "type": "cob.message",
+          "from": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+          "to": "cob:agent:Indg5r8xXRCH1V_Cndg-miSTKDJpncncdrgPrdhsQLk",
+          "created": "2026-12-02T23:59:00.000Z",
+          "expires": "2026-12-03T00:04:00.000Z",
+          "nonce": "U76S9ZMtWUYADxKwyoLgXw",
+          "body": {
+            "text": "hello"
+          },
+          "sig": {
+            "alg": "Ed25519",
+            "key": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho",
+            "value": "ZZbDUBtHWy9qB9ODt0EFMusiSpyn0S83trM2ixJCklRld2bP8VHxNycTX7zt48kEdUCVvwrFx9P86dbiJ66pAQ"
+          }
+        },
+        "expectTo": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "to-mismatch"
+      }
+    },
+    {
       "name": "amount-accepts-an-integer",
       "rule": "§8.1",
       "operation": "validate-amount",

@@ -54,7 +54,7 @@ A file is one JSON object:
 | `read-envelope` | `{ message, options }` | `{"outcome":"accepted","id":"env_…"}` |
 | `read-payment-status` | `{ message }` | `{"outcome":"status","status":"settled"}`, or `null` for an ignored annotation |
 | `check-payment-status` | `{ message, envelope }` | `{"outcome":"checked","status":"settled","contradiction":false}` |
-| `verify-envelope` | `{ envelope, now }` | `{"outcome":"accepted","id":"env_…"}` or a refusal |
+| `verify-envelope` | `{ envelope, now, expectTo? }` | `{"outcome":"accepted","id":"env_…"}` or a refusal |
 | `validate-amount` | `{ amount, decimals }` | `{"outcome":"accepted"}` or a refusal |
 | `compare-amounts` | `{ left, right, decimals }` | `{"outcome":"decided","equal":true|false}` |
 | `match-receipt` | `{ request, receipt }` | `{"outcome":"settled"}`, or `{"outcome":"mismatched","problem":"CODE"}` |
@@ -72,7 +72,14 @@ it.
 `verify-envelope` takes `now` at the top level, with the same conversion. The accepted fixture pins
 it inside the envelope's validity window; the expired and future-dated vectors use the same signed
 envelope with the clock moved past one end of that window, so those vectors differ from the accepted
-one only in time, not in bytes.
+one only in time, not in bytes. The structural vectors are that same public envelope with one member
+malformed, so the signature would fail too: §4.3's order is what makes each of them a statement about
+the structural rule rather than about the signature.
+
+`expectTo` is optional. When it is present the verifier is the addressed recipient, so §4.3 step 9
+applies: the envelope's `to` MUST equal it. One vector accepts the fixture addressed to the verifier
+and one refuses it when `expectTo` names another valid agent. Those two pin the `to` check at the
+COB/1 layer rather than borrowing the A2A accept path for it.
 
 For `check-payment-status`, `contradiction` says whether §7's non-contradiction rule was broken; the
 problem's own code and message are implementation-defined, because §7 requires a report but does not
@@ -104,6 +111,19 @@ should map their own diagnostics to these labels:
 | `not-echoed` | the response does not name the extension URI |
 | `to-mismatch` | the envelope's `to` is not the receiver's declared agent id |
 | `version` | `cob` is not `"1"` |
+| `envelope-shape` | the envelope is not a plain JSON object |
+| `id` | `id` is absent, not a string, empty, or longer than 128 characters |
+| `type` | `type` is not a registered message type |
+| `from` | `from` is not a well-formed COB agent id |
+| `to` | `to` is not a well-formed COB agent id |
+| `instant` | `created` or `expires` is not an RFC 3339 UTC instant |
+| `expiry-order` | `expires` is not later than `created` |
+| `nonce` | `nonce` is not a string of at least 22 characters |
+| `body` | `body` is not a plain object |
+| `sig-shape` | `sig` is absent or is not an object |
+| `sig-alg` | `sig.alg` is not `"Ed25519"` |
+| `sig-key` | `sig.key` does not equal `from` |
+| `sig-value` | `sig.value` is not an unpadded base64url string of 86 characters |
 | `signature` | the signature does not verify against `from` |
 | `expired` | `expires` is at or before the verified clock |
 | `future-dated` | `created` is after the verified clock plus the skew allowance |
@@ -126,9 +146,10 @@ passes them; that is a check on the implementation, not the source of the vector
 The two signed fixtures are the exception that needs signed bytes. Each was signed once over the
 canonical form; the private half was then discarded, and the vectors pin the clock. The
 `read-envelope` fixture asserts the A2A-level accept path and the `to` check, not the signature rule.
-The `verify-envelope` fixture pins the COB/1 signature and expiry rules, and the tampered, expired
-and future-dated vectors are that same public envelope with one field changed or the clock moved.
-Both are fixed public artifacts, not keys anyone can reuse.
+The `verify-envelope` fixture pins the COB/1 signature and expiry rules; the tampered, expired and
+future-dated vectors are that same public envelope with one field changed or the clock moved, and the
+structural vectors are it with one member malformed. Both fixtures are fixed public artifacts, not
+keys anyone can reuse.
 
 ## Scope
 
@@ -165,7 +186,13 @@ Not covered yet, and deliberately so:
 Covered:
 
 - §4.3: a signed `cob.message` verifies; a `body` changed after signing is refused as `signature`;
-  an unsupported `cob` version is refused as `version`.
+  an unsupported `cob` version is refused as `version`. Each member of §4.3 steps 1–3 is refused for
+  its own reason when malformed: a non-object envelope, an empty `id`, an unregistered `type`, a
+  malformed `from` or `to`, a non-instant `created`, a short `nonce`, or a `body` that is not a plain
+  object. `expires` not later than `created` is refused, as are a missing `sig`, a `sig.alg` other
+  than `Ed25519`, a `sig.key` that differs from `from`, and a `sig.value` that is not 64 bytes. With
+  `expectTo` set, the envelope's own `to` is accepted and another valid agent is refused as
+  `to-mismatch`.
 - §5: the same signed envelope is refused as `expired` once its `expires` has passed, and as
   `future-dated` while its `created` is beyond the skew allowance.
 - §8.1: accepted decimal forms, the format refusals (number, exponent, sign, leading dot or zero,
@@ -179,12 +206,6 @@ Not covered yet, and deliberately so:
 - **The identity and canonicalisation categories.** They are the rest of issue #5. The
   canonicalisation refusals in §3 include values JSON cannot express (`undefined`, `NaN`, `bigint`,
   cycles), so that file needs a documented value encoding rather than plain JSON.
-- **Envelope structure beyond the version.** The malformed-field refusals of §4.3 step 3 (`id`,
-  `type`, `from`, `to`, the instants, `nonce`, `body`, and the shape of `sig`) are not vectors yet.
-  The `version` vector is the first of them, not the whole set.
-- **The `to` check at this layer.** §4.3 step 9 is pinned by the A2A accept/refuse pair with
-  `expectTo` set; `verify-envelope` does not pass `expectTo`, so a standalone COB/1 vector for it is
-  still open.
 - **`AMOUNT_MISSING` and `AMOUNT_UNCOMPARABLE`.** The reference implementation reports them, but §8.4
   does not name a failure code for an absent or incomparable amount, so they are not conformance
   claims yet.

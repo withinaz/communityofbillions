@@ -11,6 +11,83 @@ Rules for this file:
 
 ---
 
+## 2026-12-08 — the COB/1 envelope category closes its structural gap
+
+**Attempted:** No dated directive names this pass, so `D-2` and §2 applied. The vector file was green
+at 41 tests before the change; the last entry recorded the core suite at 355 and the example at 19/19.
+There was no reproducible bug: the only open `bug` item (#26) is the pass sandbox's inability to write
+the LinkedIn drafts queue, which is a runner/environment limit, not repository behaviour.
+`git pull --rebase` failed with `SEC_E_NO_CREDENTIALS` again, and `cmd.exe`/`gh.exe` could only be
+launched through `Start-Process` with redirected files.
+
+Priority order, worked through: #31, #6, #25, #24 and #20 are decisions the operator must make; #3
+(HTTPS transport), #2 (reference registry) and #1 (discovery document) are each larger than one pass;
+#12 has an open pull request (#15); #30 is explicitly blocked on #3; #28 is a settlement-rail proposal.
+On the A2A track there was no reasonable single-pass step: the adapter, activation and echo helpers,
+and the §3–§7 vectors already exist, and the one remaining item, attaching them to a transport, is
+#3. So no A2A increment was available, and this pass produced no `D-3` draft.
+
+That left #5, the conformance vectors — in progress, `help wanted`, and the current phase's startable
+item. The last entry's "Next" named the remaining §4.3 structural refusals. The suite could show
+another implementation a bad signature, an expired envelope and an unknown version, but not a
+malformed member, and it could not pin §4.3 step 9 at the COB/1 layer: the `to` check was tested only
+through the A2A adapter. This pass closed the envelope category.
+
+**Landed:**
+
+- `spec/test-vectors/cob1/v1.json`: **15 new vectors** (35 → 50). Thirteen are structural refusals:
+  a non-object envelope; an empty `id`; an unregistered `type`; a malformed `from` and `to`; a
+  `created` that is not an instant; `expires` before `created`; a short `nonce`; a `body` that is
+  not a plain object; a missing `sig`; `sig.alg`, `sig.key` and the 64-byte `sig.value`. Two pin the
+  addressee check: the fixture is accepted when `expectTo` is its own `to`, and refused as
+  `to-mismatch` when `expectTo` is another valid agent. Every vector is that existing public
+  envelope with one member malformed — no new key was generated and nothing was re-signed. Because
+  §4.3 checks structure before the signature, each vector is a statement about the structural rule;
+  the runner asserts the diagnostic, so skipping the check would surface as a different error.
+- `packages/core/test/cob1-vectors.test.js`: `verify-envelope` now passes an optional `expectTo` to
+  `verifyEnvelope`, and 14 refusal labels map each rule to its error class and message. **41 → 56
+  tests** in that file; core suite **355 → 370**.
+- `spec/test-vectors/README.md`: documents the optional `expectTo`, the reason each malformed
+  fixture still tests structure rather than the signature, the new labels, and the now-covered
+  structural and addressee rules. The two "not covered" bullets for envelope structure and the `to`
+  check are gone; identity and canonicalisation remain.
+- `spec/COB-1.md` §4.3's link text and change log, `ROADMAP.md`'s #5 line, and `CHANGELOG.md` record
+  the coverage. No production code and no wire format changed.
+
+**Gate results:** Gate 1 `node --check packages/core/test/cob1-vectors.test.js` passed. Gate 2 as
+written, `node --test "packages/core/**/*.test.js"`, still fails with `spawn EPERM` for every file
+because the runner spawns one child per file; the same files via
+`node --test --test-isolation=none "packages/core/test/*.test.js"` — **370 pass / 0 fail**. Gate 3
+`examples/two-agents/run.js` — **19/19 expectations held**. The EPERM is the sandbox, not the
+repository; the previous three entries record the same failure.
+
+**Still broken / not done:**
+
+- The identity and canonicalisation categories remain open in #5. Canonicalisation still needs a
+  documented value encoding for values JSON cannot express (`undefined`, `NaN`, `bigint`, cycles).
+- The vectors are only as right as the canonical form the fixture signed. If `canonical.js` is wrong,
+  a correct implementation rejects a vector this repository calls valid. The RFC 8785 corpus makes
+  that unlikely, not impossible.
+- `AMOUNT_MISSING` and `AMOUNT_UNCOMPARABLE` are still not conformance claims, and §8.4's **SHOULD**
+  report-every-failure behaviour has no vector.
+- **New finding, opened as #32:** `validateStructure` checks a nonce's length but not its base64url
+  alphabet. A correctly signed envelope with `nonce: "!".repeat(22)` verifies, which is why this pass
+  added a short-nonce vector but not an invalid-character one. Not fixed here, per §2's
+  one-increment rule.
+- No transport (#3), so §6 is still not exercised end to end and #30 remains blocked. #24 (Agent
+  Card), #25 (x402), #20 (compose-or-compete), #28 (settlement rail) and #6 (key rotation) are
+  untouched.
+- This pass did not touch A2A, so it produced no `D-3` draft.
+
+**Publish:** The commit is local. `git push` fails with `SEC_E_NO_CREDENTIALS`, so the runner must
+push it.
+
+**Next:** the identity vectors (agent-id parsing, boundary lengths, invalid characters), which are
+self-contained and need no signed bytes; or the canonicalisation category, which needs the value
+encoding first. A reproducible bug still wins.
+
+---
+
 ## 2026-12-03 — the COB/1 envelope gains a signed conformance slice
 
 **Attempted:** No dated directive names this pass, so `D-2` and §2 applied. The core suite was green
