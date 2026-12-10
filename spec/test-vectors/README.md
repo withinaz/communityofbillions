@@ -118,7 +118,8 @@ should map their own diagnostics to these labels:
 | `to` | `to` is not a well-formed COB agent id |
 | `instant` | `created` or `expires` is not an RFC 3339 UTC instant |
 | `expiry-order` | `expires` is not later than `created` |
-| `nonce` | `nonce` is not a string of at least 22 characters |
+| `nonce` | `nonce` is unpadded base64url but decodes to fewer than 16 bytes |
+| `nonce-chars` | `nonce` is not unpadded base64url |
 | `body` | `body` is not a plain object |
 | `sig-shape` | `sig` is absent or is not an object |
 | `sig-alg` | `sig.alg` is not `"Ed25519"` |
@@ -188,11 +189,11 @@ Covered:
 - §4.3: a signed `cob.message` verifies; a `body` changed after signing is refused as `signature`;
   an unsupported `cob` version is refused as `version`. Each member of §4.3 steps 1–3 is refused for
   its own reason when malformed: a non-object envelope, an empty `id`, an unregistered `type`, a
-  malformed `from` or `to`, a non-instant `created`, a short `nonce`, or a `body` that is not a plain
-  object. `expires` not later than `created` is refused, as are a missing `sig`, a `sig.alg` other
-  than `Ed25519`, a `sig.key` that differs from `from`, and a `sig.value` that is not 64 bytes. With
-  `expectTo` set, the envelope's own `to` is accepted and another valid agent is refused as
-  `to-mismatch`.
+  malformed `from` or `to`, a non-instant `created`, a short `nonce`, a `nonce` outside the
+  base64url alphabet, or a `body` that is not a plain object. `expires` not later than `created` is
+  refused, as are a missing `sig`, a `sig.alg` other than `Ed25519`, a `sig.key` that differs from
+  `from`, and a `sig.value` that is not 64 bytes. With `expectTo` set, the envelope's own `to` is
+  accepted and another valid agent is refused as `to-mismatch`.
 - §5: the same signed envelope is refused as `expired` once its `expires` has passed, and as
   `future-dated` while its `created` is beyond the skew allowance.
 - §8.1: accepted decimal forms, the format refusals (number, exponent, sign, leading dot or zero,

@@ -11,6 +11,68 @@ Rules for this file:
 
 ---
 
+## 2026-12-10 — the envelope refuses a non-base64url nonce
+
+**Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed
+again with `SEC_E_NO_CREDENTIALS`; the working tree was clean. The open-issue list had one
+reproducible bug at the top: #32, found by the previous pass and not yet fixed. That is priority 1
+under §2, so it took the pass ahead of the A2A track. The reproduction was the one in the issue:
+take a correctly signed `cob.message`, replace its 22-character nonce with `"!".repeat(22)`, re-sign
+because `nonce` is in the signed set, and call `verifyEnvelope`. Before this pass it returned the
+envelope as verified.
+
+**Landed:**
+
+- `packages/core/src/envelope.js`: `validateStructure` now calls a small `assertNonce` that checks the
+  unpadded base64url alphabet with `/^[A-Za-z0-9_-]+$/` and then decodes the value, requiring at
+  least 16 bytes. The old check tested only `nonce.length >= 22`. Two distinct diagnostics replace
+  one: "nonce must be unpadded base64url" and "nonce must encode at least 16 bytes of entropy".
+- `packages/core/test/envelope.test.js`: **3 new tests** — the end-to-end reproduction (correctly
+  signed envelope, invalid nonce, refused as `ValidationError`), a 22-character non-base64url nonce,
+  and a 20-character valid-alphabet nonce that decodes to 15 bytes. Core suite **370 → 374**.
+- `spec/test-vectors/cob1/v1.json`: one new vector,
+  `envelope-refuses-a-non-base64url-nonce`, 22 `!` characters, refused as `nonce-chars`. The suite is
+  now 51 vectors. Like the other structural vectors, it is the existing public fixture with one
+  member malformed and the old signature; §4.3 checks structure before the signature, so the vector
+  pins the nonce rule rather than the signature rule.
+- `packages/core/test/cob1-vectors.test.js`: the `nonce` label now matches the decoded-length message,
+  and the new `nonce-chars` label maps to the alphabet message. **56 → 57 tests** in that file.
+- `spec/COB-1.md` §4: the `nonce` row now says unpadded base64url, ≥ 16 decoded bytes, and requires
+  rejection of characters outside the alphabet. The change log records it. This clarifies the
+  encoding the reference implementation always emitted; a producer that padded or otherwise
+  misspelled the field is now refused.
+- `spec/test-vectors/README.md` and `CHANGELOG.md` record the rule and the behaviour change.
+
+**Gate results:** Gate 1 `node --check` on all three changed `.js` files passed. Gate 2 as written,
+`node --test "packages/core/**/*.test.js"`, fails with `spawn EPERM` for every file because the
+sandbox refuses the per-file child process; the same files via
+`node --test --test-isolation=none "packages/core/test/*.test.js"` — **374 pass / 0 fail**. Gate 3
+`examples/two-agents/run.js` — **19/19 expectations held**. Direct `node` and `gh` launches were again
+refused through the sandbox's named-pipe path; `Start-Process` with redirected output ran them. That
+is the environment, not the repository, and the previous three entries record the same failure.
+
+**Still broken / not done:**
+
+- **`sig.value` has the same class of gap**, which #32 explicitly left for a separate change:
+  `validateStructure` checks the 86-character length but not the base64url alphabet, although §4.2
+  says a value that does not decode to exactly 64 bytes MUST be rejected without attempting
+  verification. The signature check still rejects the envelope, so it is an error-class and ordering
+  issue rather than an accept bug.
+- A nonce with the right alphabet and length but non-zero base64 padding bits is still accepted;
+  canonical base64url encoding is not checked. The spec does not currently require it, and this pass
+  did not add that rule.
+- The identity and canonicalisation categories remain open in #5. #3, #2, #1, #24, #25, #20, #28,
+  #30 and #6 are untouched. There is still no transport, so §6 is not exercised end to end.
+- This pass did not touch A2A, so it produced no `D-3` draft.
+
+**Publish:** The commit is local. `git push` fails with `SEC_E_NO_CREDENTIALS`, so the runner must
+push it.
+
+**Next:** fix `sig.value`'s alphabet and decoded-length check the same way, with a test and a vector;
+that is the other half of #32 and small enough for one pass. Or the identity vectors.
+
+---
+
 ## 2026-12-08 — the COB/1 envelope category closes its structural gap
 
 **Attempted:** No dated directive names this pass, so `D-2` and §2 applied. The vector file was green

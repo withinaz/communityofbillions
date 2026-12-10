@@ -148,6 +148,18 @@ describe('verifyEnvelope', () => {
     assert.throws(() => verifyEnvelope(e), (error) => error instanceof ValidationError || error instanceof SignatureError);
   });
 
+  it('rejects a correctly signed envelope whose nonce is not base64url', () => {
+    // `nonce` is in the signed set, so re-sign the malformed envelope. This is the issue #32
+    // reproduction: before the alphabet check, this verified and was returned as valid.
+    const e = envelope();
+    /** @type {any} */ (e).nonce = '!'.repeat(22);
+    /** @type {any} */ (e).sig.value = alice.signValue(signingPayload(e));
+    assert.throws(
+      () => verifyEnvelope(e),
+      (error) => error instanceof ValidationError && /nonce must be unpadded base64url/.test(error.message),
+    );
+  });
+
   it('rejects an unsupported cob version', () => {
     const e = envelope();
     /** @type {any} */ (e).cob = '2';
@@ -359,6 +371,26 @@ describe('validateStructure', () => {
     assert.throws(
       () => validateStructure(e),
       (error) => error instanceof ValidationError && /nonce/.test(error.message),
+    );
+  });
+
+  it('requires a nonce to use the base64url alphabet', () => {
+    const e = envelope();
+    // 22 characters, the right length, but no character is base64url.
+    /** @type {any} */ (e).nonce = '!'.repeat(22);
+    assert.throws(
+      () => validateStructure(e),
+      (error) => error instanceof ValidationError && /nonce must be unpadded base64url/.test(error.message),
+    );
+  });
+
+  it('requires a nonce to decode to at least 16 bytes', () => {
+    const e = envelope();
+    // 20 base64url characters decode to 15 bytes: valid alphabet, too little entropy.
+    /** @type {any} */ (e).nonce = 'A'.repeat(20);
+    assert.throws(
+      () => validateStructure(e),
+      (error) => error instanceof ValidationError && /nonce must encode at least 16 bytes/.test(error.message),
     );
   });
 

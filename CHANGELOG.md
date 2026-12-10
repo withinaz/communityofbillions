@@ -19,6 +19,14 @@ documented specification revision.
   is unchanged and is now exported as `assertMainnetAllowed`, so the control that will guard
   mainnet remains exercised by a test while the opt-in is locked.
 
+### Fixed
+
+- **`nonce` is validated as unpadded base64url, not by character count** (issue #32).
+  `validateStructure` now rejects characters outside the base64url alphabet and requires the value to
+  decode to at least 16 bytes, as `spec/COB-1.md` §4 already required. A correctly signed envelope
+  with a 22-character non-base64url nonce used to verify; it now throws a `ValidationError`.
+  Conformant producers are unaffected, but a producer that padded the field will be refused.
+
 ### Added
 
 - **`ReplayCache`** (`packages/core/src/replay.js`) — a bounded, process-local cache keyed by

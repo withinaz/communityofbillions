@@ -105,7 +105,7 @@ An envelope is a JSON object with the following members.
 | `to` | string | ✅ | Recipient agent id (§2). |
 | `created` | string | ✅ | Creation instant, RFC 3339 UTC (§5). |
 | `expires` | string | ✅ | Expiry instant. **MUST** be later than `created`. |
-| `nonce` | string | ✅ | ≥ 16 bytes of entropy, base64url. |
+| `nonce` | string | ✅ | Unpadded base64url encoding of ≥ 16 bytes of entropy. A verifier **MUST** reject characters outside that alphabet and a value that decodes to fewer than 16 bytes. |
 | `body` | object | ✅ | Application payload. |
 | `sig` | object | ✅ | Signature (§4.2). |
 
@@ -420,3 +420,4 @@ lists them.
 | 0.1 | 2026-11-19 | §8 links conformance vectors for amounts and receipt matching (issue #5). No rule changed. |
 | 0.1 | 2026-12-03 | §4.3 links conformance vectors for envelope verification and expiry (issue #5). No rule changed. |
 | 0.1 | 2026-12-08 | §4.3's vectors now cover the structural refusals of steps 1–6 and the `to` check of step 9. No rule changed. |
+| 0.1 | 2026-12-10 | §4 states that `nonce` is unpadded base64url and is validated by its decoded length, resolving an ambiguity that let a 22-character non-base64url value verify (issue #32). The reference verifier now enforces the alphabet; a producer that padded the field must stop. |

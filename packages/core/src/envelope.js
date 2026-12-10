@@ -81,6 +81,9 @@ export const MAX_CLOCK_SKEW_MS = 300_000;
 /** Strict RFC 3339 UTC instant, millisecond precision optional. */
 const INSTANT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 
+/** Unpadded base64url alphabet (§4): URL-safe characters only, and no `=` padding. */
+const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
+
 /**
  * @param {unknown} value
  * @param {string} label
@@ -225,6 +228,32 @@ function assertTtl(ttlSeconds) {
 }
 
 /**
+ * Validate a nonce against §4: unpadded base64url that decodes to at least 16 bytes.
+ *
+ * Length alone is not the rule. A 22-character string of arbitrary characters has the right
+ * length but is not the encoding the specification names, and Node's base64url decoder skips
+ * characters outside the alphabet rather than throwing. Check the alphabet first, then the
+ * *decoded* byte count: 22 characters is not always 16 bytes.
+ *
+ * @param {unknown} nonce
+ * @returns {string}
+ * @throws {ValidationError}
+ */
+function assertNonce(nonce) {
+  if (typeof nonce !== 'string' || !BASE64URL_PATTERN.test(nonce)) {
+    throw new ValidationError('nonce must be unpadded base64url', { nonce });
+  }
+  const bytes = Buffer.from(nonce, 'base64url');
+  if (bytes.length < 16) {
+    throw new ValidationError(
+      'nonce must encode at least 16 bytes of entropy',
+      { nonce, bytes: bytes.length },
+    );
+  }
+  return nonce;
+}
+
+/**
  * Structural validation. Throws on anything a signer could not have produced deliberately.
  *
  * This is stage one of two. {@link verifyEnvelope} calls it, then checks the signature and
@@ -264,12 +293,7 @@ export function validateStructure(envelope) {
     });
   }
 
-  if (typeof e.nonce !== 'string' || e.nonce.length < 22) {
-    throw new ValidationError(
-      'nonce must be at least 16 bytes of entropy, base64url encoded',
-      { nonce: e.nonce },
-    );
-  }
+  assertNonce(e.nonce);
 
   assertPlainBody(e.body);
 
