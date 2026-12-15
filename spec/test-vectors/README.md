@@ -124,7 +124,8 @@ should map their own diagnostics to these labels:
 | `sig-shape` | `sig` is absent or is not an object |
 | `sig-alg` | `sig.alg` is not `"Ed25519"` |
 | `sig-key` | `sig.key` does not equal `from` |
-| `sig-value` | `sig.value` is not an unpadded base64url string of 86 characters |
+| `sig-value` | `sig.value` is unpadded base64url but does not decode to 64 bytes |
+| `sig-value-chars` | `sig.value` is not unpadded base64url |
 | `signature` | the signature does not verify against `from` |
 | `expired` | `expires` is at or before the verified clock |
 | `future-dated` | `created` is after the verified clock plus the skew allowance |
@@ -192,8 +193,9 @@ Covered:
   malformed `from` or `to`, a non-instant `created`, a short `nonce`, a `nonce` outside the
   base64url alphabet, or a `body` that is not a plain object. `expires` not later than `created` is
   refused, as are a missing `sig`, a `sig.alg` other than `Ed25519`, a `sig.key` that differs from
-  `from`, and a `sig.value` that is not 64 bytes. With `expectTo` set, the envelope's own `to` is
-  accepted and another valid agent is refused as `to-mismatch`.
+  `from`, a `sig.value` that is not 64 bytes, and a `sig.value` outside the base64url alphabet. With
+  `expectTo` set, the envelope's own `to` is accepted and another valid agent is refused as
+  `to-mismatch`.
 - §5: the same signed envelope is refused as `expired` once its `expires` has passed, and as
   `future-dated` while its `created` is beyond the skew allowance.
 - §8.1: accepted decimal forms, the format refusals (number, exponent, sign, leading dot or zero,

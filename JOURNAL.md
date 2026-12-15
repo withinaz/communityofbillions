@@ -11,6 +11,66 @@ Rules for this file:
 
 ---
 
+## 2026-12-15 — the envelope refuses a non-base64url signature value
+
+**Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed
+again with `SEC_E_NO_CREDENTIALS`; the working tree was clean. `gh issue list` showed one
+reproducible bug at the top: #33, opened by the previous pass and named in its "Next" line. That is
+priority 1 under §2, so it took the pass ahead of the A2A track. The reproduction was the one in the
+issue: take a correctly signed `cob.message`, replace its 86-character `sig.value` with 86 characters
+outside the base64url alphabet, and call `verifyEnvelope`. Before this pass it passed
+`validateStructure` and was refused later as a `SignatureError`; §4.2 requires a structural refusal
+without attempting verification.
+
+**Landed:**
+
+- `packages/core/src/envelope.js`: a new `assertSignatureValue` helper checks the same two rules as
+  the nonce helper: unpadded base64url alphabet first, then the decoded byte count, which must be
+  exactly 64. `validateStructure` calls it in place of the old 86-character length check. Two
+  diagnostics replace one: "sig.value must be unpadded base64url" and "sig.value must decode to
+  exactly 64 bytes".
+- `packages/core/test/envelope.test.js`: **3 new tests**, plus the old wrong-length test tightened
+  from "ValidationError or SignatureError" to a structural `ValidationError` with the decoded-length
+  diagnostic. The new tests cover the 86-character non-base64url reproduction through
+  `verifyEnvelope`, an 86-character non-base64url value through `validateStructure`, and 85 base64url
+  characters that decode to 63 bytes. Core suite **374 → 378**.
+- `spec/test-vectors/cob1/v1.json`: one new vector,
+  `envelope-refuses-a-non-base64url-signature-value`, with 86 `!` characters and the old signature.
+  The suite is now 52 vectors.
+- `packages/core/test/cob1-vectors.test.js`: the `sig-value` label now matches the decoded-length
+  message, and the new `sig-value-chars` label maps to the alphabet message. **57 → 58 tests** in
+  that file.
+- `spec/COB-1.md` §4.2: the `value` row now says the encoding is unpadded base64url and a verifier
+  MUST reject characters outside the alphabet; the existing paragraph already requires rejection of
+  a value that does not decode to exactly 64 bytes. The change log records the clarification.
+- `spec/test-vectors/README.md` and `CHANGELOG.md` record the new refusal label and the behaviour
+  change.
+
+**Gate results:** Gate 1 `node --check` on all three changed `.js` files passed. Gate 2 as written,
+`node --test "packages/core/**/*.test.js"`, still fails with `spawn EPERM` for every file because the
+sandbox refuses the per-file child process; the same files via
+`node --test --test-isolation=none "packages/core/test/*.test.js"` — **378 pass / 0 fail**. Gate 3
+`examples/two-agents/run.js` — **19/19 expectations held**.
+
+**Still broken / not done:**
+
+- A `sig.value` (and a `nonce`) with the right alphabet and decoded length but non-zero base64
+  padding bits is still accepted; canonical base64url encoding is not checked. The spec does not
+  currently require it, and this pass did not add that rule.
+- The identity and canonicalisation categories remain open in #5. #3, #2, #1, #24, #25, #20, #28,
+  #30, #6 and #12 are untouched, and #26 is still the sandbox's drafts-queue limit. There is still
+  no transport, so §6 is not exercised end to end.
+- This pass did not touch A2A, so it produced no `D-3` draft.
+
+**Publish:** The commit is local. `git push` fails with `SEC_E_NO_CREDENTIALS`, so the runner must
+push it.
+
+**Next:** the identity vectors from #5 (agent-id parsing, boundary lengths, invalid characters),
+which are self-contained and need no signed bytes; or the canonicalisation category, which needs a
+documented value encoding first. A reproducible bug or an unblocked issue still wins.
+
+---
+
 ## 2026-12-10 — the envelope refuses a non-base64url nonce
 
 **Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed

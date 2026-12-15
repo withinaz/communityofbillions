@@ -142,10 +142,24 @@ describe('verifyEnvelope', () => {
     assert.throws(() => verifyEnvelope(e), ValidationError);
   });
 
-  it('rejects a signature of the wrong length', () => {
+  it('rejects a signature of the wrong length as a structural error', () => {
     const e = envelope();
     /** @type {any} */ (e).sig.value = 'AAAA';
-    assert.throws(() => verifyEnvelope(e), (error) => error instanceof ValidationError || error instanceof SignatureError);
+    assert.throws(
+      () => verifyEnvelope(e),
+      (error) => error instanceof ValidationError && /sig\.value must decode to exactly 64 bytes/.test(error.message),
+    );
+  });
+
+  it('rejects an 86-character non-base64url signature value as a structural error', () => {
+    // Issue #33 reproduction: before the alphabet check this passed validateStructure and was
+    // reported as a SignatureError instead of the structural ValidationError §4.2 requires.
+    const e = envelope();
+    /** @type {any} */ (e).sig.value = '!'.repeat(86);
+    assert.throws(
+      () => verifyEnvelope(e),
+      (error) => error instanceof ValidationError && /sig\.value must be unpadded base64url/.test(error.message),
+    );
   });
 
   it('rejects a correctly signed envelope whose nonce is not base64url', () => {
@@ -391,6 +405,26 @@ describe('validateStructure', () => {
     assert.throws(
       () => validateStructure(e),
       (error) => error instanceof ValidationError && /nonce must encode at least 16 bytes/.test(error.message),
+    );
+  });
+
+  it('requires sig.value to use the base64url alphabet', () => {
+    const e = envelope();
+    // 86 characters, the right length, but no character is base64url.
+    /** @type {any} */ (e).sig.value = '!'.repeat(86);
+    assert.throws(
+      () => validateStructure(e),
+      (error) => error instanceof ValidationError && /sig\.value must be unpadded base64url/.test(error.message),
+    );
+  });
+
+  it('requires sig.value to decode to exactly 64 bytes', () => {
+    const e = envelope();
+    // 85 base64url characters decode to 63 bytes: valid alphabet, wrong decoded length.
+    /** @type {any} */ (e).sig.value = 'A'.repeat(85);
+    assert.throws(
+      () => validateStructure(e),
+      (error) => error instanceof ValidationError && /sig\.value must decode to exactly 64 bytes/.test(error.message),
     );
   });
 

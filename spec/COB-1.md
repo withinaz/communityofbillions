@@ -131,7 +131,7 @@ Implementations that read such a member are non-conformant and vulnerable to fie
 | --- | --- | --- | --- |
 | `alg` | string | ✅ | **MUST** be `"Ed25519"`. |
 | `key` | string | ✅ | **MUST** equal the envelope's `from`. |
-| `value` | string | ✅ | base64url, unpadded, of the 64-byte Ed25519 signature. 86 characters. |
+| `value` | string | ✅ | Unpadded base64url of the 64-byte Ed25519 signature. 86 characters. A verifier **MUST** reject characters outside that alphabet. |
 
 Ed25519 per [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032). The message signed is the canonical
 byte sequence of §4.1. Ed25519 hashes internally, so no separate digest algorithm is applied.
@@ -421,3 +421,4 @@ lists them.
 | 0.1 | 2026-12-03 | §4.3 links conformance vectors for envelope verification and expiry (issue #5). No rule changed. |
 | 0.1 | 2026-12-08 | §4.3's vectors now cover the structural refusals of steps 1–6 and the `to` check of step 9. No rule changed. |
 | 0.1 | 2026-12-10 | §4 states that `nonce` is unpadded base64url and is validated by its decoded length, resolving an ambiguity that let a 22-character non-base64url value verify (issue #32). The reference verifier now enforces the alphabet; a producer that padded the field must stop. |
+| 0.1 | 2026-12-15 | §4.2 states that `sig.value` is validated against the base64url alphabet and decoded length before verification (issue #33). No wire-format change; the reference verifier now fails structurally on a malformed value instead of reporting a signature error. |

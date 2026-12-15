@@ -69,7 +69,8 @@ const REFUSALS = Object.freeze({
   'sig-shape': { error: ValidationError, message: /sig must be an object with alg, key, and value/ },
   'sig-alg': { error: ValidationError, message: /sig\.alg must be "Ed25519"/ },
   'sig-key': { error: ValidationError, message: /sig\.key must equal from/ },
-  'sig-value': { error: ValidationError, message: /sig\.value must be a 64-byte/ },
+  'sig-value': { error: ValidationError, message: /sig\.value must decode to exactly 64 bytes/ },
+  'sig-value-chars': { error: ValidationError, message: /sig\.value must be unpadded base64url/ },
   'to-mismatch': { error: ValidationError, message: /addressed to a different agent/ },
 });
 

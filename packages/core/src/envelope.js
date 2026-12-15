@@ -254,6 +254,33 @@ function assertNonce(nonce) {
 }
 
 /**
+ * Validate `sig.value` against §4.2: unpadded base64url that decodes to exactly 64 bytes.
+ *
+ * Length alone is not the rule, for the same reason as the nonce check above: Node's base64url
+ * decoder skips characters outside the alphabet rather than throwing, so an 86-character string
+ * of `!` would pass a length check and fail later as a signature error. §4.2 requires rejection
+ * without attempting verification, so both the alphabet and the decoded byte count are checked
+ * here.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ * @throws {ValidationError}
+ */
+function assertSignatureValue(value) {
+  if (typeof value !== 'string' || !BASE64URL_PATTERN.test(value)) {
+    throw new ValidationError('sig.value must be unpadded base64url', { value });
+  }
+  const bytes = Buffer.from(value, 'base64url');
+  if (bytes.length !== 64) {
+    throw new ValidationError('sig.value must decode to exactly 64 bytes', {
+      value,
+      bytes: bytes.length,
+    });
+  }
+  return value;
+}
+
+/**
  * Structural validation. Throws on anything a signer could not have produced deliberately.
  *
  * This is stage one of two. {@link verifyEnvelope} calls it, then checks the signature and
@@ -308,12 +335,7 @@ export function validateStructure(envelope) {
   if (s.key !== e.from) {
     throw new ValidationError('sig.key must equal from', { key: s.key, from: e.from });
   }
-  if (typeof s.value !== 'string' || s.value.length !== 86) {
-    // 64 bytes -> 86 unpadded base64url characters.
-    throw new ValidationError('sig.value must be a 64-byte base64url signature', {
-      length: typeof s.value === 'string' ? s.value.length : null,
-    });
-  }
+  assertSignatureValue(s.value);
 
   return e;
 }

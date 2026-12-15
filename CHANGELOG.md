@@ -21,6 +21,12 @@ documented specification revision.
 
 ### Fixed
 
+- **`sig.value` is validated as unpadded base64url before verification** (issue #33).
+  `validateStructure` now rejects characters outside the base64url alphabet and requires the
+  decoded value to be exactly 64 bytes, as `spec/COB-1.md` §4.2 requires, instead of relying on the
+  86-character length alone. A malformed signature value now fails structurally with a
+  `ValidationError` rather than reaching the signature check and being reported as a
+  `SignatureError`.
 - **`nonce` is validated as unpadded base64url, not by character count** (issue #32).
   `validateStructure` now rejects characters outside the base64url alphabet and requires the value to
   decode to at least 16 bytes, as `spec/COB-1.md` §4 already required. A correctly signed envelope
