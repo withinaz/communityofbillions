@@ -11,6 +11,65 @@ Rules for this file:
 
 ---
 
+## 2026-12-17 — the verifier no longer rolls impossible dates forward
+
+**Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed
+again with `SEC_E_NO_CREDENTIALS`; the working tree was clean. No open issue is labelled as a
+reproducible bug: #26 is the sandbox's drafts-queue limit. Priority 1 still applied because issue #5's
+discussion contains a reported bug, confirmed by the owner on `40ccab4` and still unfixed: `assertInstant`
+checks the RFC 3339 pattern and a NaN check, but JavaScript's `Date` normalises impossible values
+instead of refusing them. Reproduced on current `main`: `assertInstant('2026-02-30T00:00:00Z')`
+returned `2026-03-02`, `2026-04-31` returned `2026-05-01`, and `24:00:00` returned the next day. A
+conformant strict parser rejects those, so two implementations could disagree about the same envelope.
+The owner's comment asked for the §5 rule to be made explicit before vectors were added, so the spec
+edit came first.
+
+**Landed:**
+
+- `spec/COB-1.md` §5 now states that `created` and `expires` MUST denote an existing calendar instant
+  (month, day for that month and year, hour 00–23, minute 00–59, second 00–59) and that a verifier MUST
+  reject non-existent dates, `24:00:00` and leap seconds rather than normalise them. The change log
+  records the clarification.
+- `packages/core/src/envelope.js`: `assertInstant` now compares `date.toISOString().slice(0, 19)` with
+  the calendar part of the input after the existing NaN check, and both failures throw the same
+  "must be an RFC 3339 UTC instant that names a real calendar date" `ValidationError`. Only the
+  calendar part is compared, so `.5Z`, `.50Z` and `.500Z` remain the same valid instant.
+- `packages/core/test/envelope.test.js`: **2 new tests** — five impossible values (`2026-02-29`,
+  `2026-02-30`, `2026-04-31`, `24:00:00`, `23:59:60`) are refused through `validateStructure`, and a
+  leap day in 2028 is still accepted. `packages/core/test/payments.test.js` also adds
+  `2026-02-30T00:00:00Z` to the invalid `validUntil` and `settledAt` lists, since both use the same
+  helper. Core suite **378 → 382**.
+- `spec/test-vectors/cob1/v1.json`: two new hand-written vectors, both refused as `instant` —
+  `envelope-refuses-a-nonexistent-calendar-date` (`2026-02-30`) and `envelope-refuses-a-time-out-of-range`
+  (`2026-12-02T24:00:00Z`). The suite is now 54 vectors. `spec/test-vectors/README.md` records the
+  wider `instant` label and the new coverage.
+- `CHANGELOG.md` records the fix under `## [Unreleased]` → Fixed.
+
+**Gate results:** Gate 1 `node --check` on all three changed `.js` files passed. Gate 2 as written,
+`node --test "packages/core/**/*.test.js"`, still fails with `spawn EPERM` for every file because the
+sandbox refuses the per-file child process; the same files via
+`node --test --test-isolation=none "packages/core/test/*.test.js"` — **382 pass / 0 fail**. Gate 3
+`examples/two-agents/run.js` — **19/19 expectations held**.
+
+**Still broken / not done:**
+
+- The impossible-date bug is fixed, but #5 stays open: its identity and canonicalisation categories are
+  still missing, and the accepted leap-day value has no vector because that would need another signed
+  fixture. `AMOUNT_MISSING`, `AMOUNT_UNCOMPARABLE` and §8.4's report-every-failure **SHOULD** remain
+  uncovered as before.
+- #30 is still blocked on transport #3. #24, #25 and #20 are decisions for the operator. #26 is still
+  the sandbox's drafts-queue limit.
+- This pass did not touch A2A, so it produced no `D-3` draft and no `docs/a2a.md` entry.
+
+**Publish:** The commit is local. `git push` fails with `SEC_E_NO_CREDENTIALS`, so the runner must
+push it.
+
+**Next:** the identity vectors from #5 (agent-id parsing, boundary lengths, invalid characters), which
+are self-contained and need no signed bytes; or the canonicalisation category, which needs a
+documented value encoding first. A reproducible bug or an unblocked issue still wins.
+
+---
+
 ## 2026-12-15 — the envelope refuses a non-base64url signature value
 
 **Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed

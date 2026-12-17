@@ -164,7 +164,8 @@ weakening the signature check.
 Machine-readable conformance vectors for §4.3 and §5 are in
 [`spec/test-vectors/cob1/v1.json`](test-vectors/cob1/v1.json): a signed message accepted inside its
 window, a body changed after signing, an expired envelope, one created beyond the skew allowance, an
-unsupported `cob` version, a malformed value for each member in step 3, an unregistered `type`
+unsupported `cob` version, a malformed value for each member in step 3, a non-existent calendar
+instant (step 3), an unregistered `type`
 (step 4), `expires` not later than `created` (step 5), a signature object that breaks each of step 6's
 checks, and an addressee check that accepts the verifier's own id and refuses another agent. They are
 written from this document, not exported from the reference implementation.
@@ -173,6 +174,11 @@ written from this document, not exported from the reference implementation.
 
 - `created` and `expires` **MUST** be RFC 3339 UTC instants, with a trailing `Z` and no offset:
   `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$`
+- The date and time **MUST** denote an existing calendar instant: month 01–12, a day valid for that
+  month and year (leap years follow the Gregorian calendar), hour 00–23, minute 00–59, second 00–59.
+  A verifier **MUST** reject a value whose date or time does not exist — such as `2026-02-30`,
+  `2026-04-31`, `2026-01-01T24:00:00Z` or a leap second `:60` — rather than normalising it to a
+  later instant.
 - An envelope **MUST** be rejected if `expires <= created`.
 - An envelope **MUST** be rejected if `expires <= now`.
 - An envelope **MUST** be rejected if `created > now + skew`. A skew allowance of **30 seconds**
@@ -422,3 +428,4 @@ lists them.
 | 0.1 | 2026-12-08 | §4.3's vectors now cover the structural refusals of steps 1–6 and the `to` check of step 9. No rule changed. |
 | 0.1 | 2026-12-10 | §4 states that `nonce` is unpadded base64url and is validated by its decoded length, resolving an ambiguity that let a 22-character non-base64url value verify (issue #32). The reference verifier now enforces the alphabet; a producer that padded the field must stop. |
 | 0.1 | 2026-12-15 | §4.2 states that `sig.value` is validated against the base64url alphabet and decoded length before verification (issue #33). No wire-format change; the reference verifier now fails structurally on a malformed value instead of reporting a signature error. |
+| 0.1 | 2026-12-17 | §5 states that `created` and `expires` must denote an existing calendar instant, and that non-existent dates, `24:00:00` and leap seconds are refused rather than normalised (reported in issue #5). The reference verifier now enforces it. |

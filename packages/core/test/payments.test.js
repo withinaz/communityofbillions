@@ -129,7 +129,7 @@ describe('payment requests', () => {
   });
 
   it('refuses a validUntil that is not an RFC 3339 UTC instant', () => {
-    for (const bad of ['not-a-date', '2026-09-28', '2026-09-28T12:00:00+01:00', '2026-13-01T00:00:00Z']) {
+    for (const bad of ['not-a-date', '2026-09-28', '2026-09-28T12:00:00+01:00', '2026-13-01T00:00:00Z', '2026-02-30T00:00:00Z']) {
       assert.throws(
         () => validatePaymentRequest({ ...requestBody(), validUntil: bad }),
         (error) => error instanceof ValidationError && error.code === 'COB_VALIDATION',
@@ -206,7 +206,7 @@ describe('validatePaymentReceipt', () => {
   });
 
   it('rejects a settledAt that is not an RFC 3339 UTC instant', () => {
-    for (const bad of ['yesterday', '2026-09-28', '2026-09-28T12:00:00+01:00', '2026-13-01T00:00:00Z']) {
+    for (const bad of ['yesterday', '2026-09-28', '2026-09-28T12:00:00+01:00', '2026-13-01T00:00:00Z', '2026-02-30T00:00:00Z']) {
       assert.throws(
         () => validatePaymentReceipt(receiptBody({ settledAt: bad })),
         (error) => error instanceof ValidationError && error.code === 'COB_VALIDATION',

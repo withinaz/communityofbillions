@@ -21,6 +21,13 @@ documented specification revision.
 
 ### Fixed
 
+- **Impossible calendar dates and times are refused instead of rolled forward** (reported in
+  issue #5). `assertInstant` now checks that the RFC 3339 value round-trips to the same calendar
+  date and time, so values such as `2026-02-29T00:00:00Z`, `2026-02-30T00:00:00Z`,
+  `2026-04-31T00:00:00Z`, `2026-01-01T24:00:00Z` and leap seconds are rejected with a
+  `ValidationError`. JavaScript's `Date` had silently normalised them to a later instant, which
+  let two spec-conformant implementations disagree on the same envelope. This applies to
+  envelope `created`/`expires` and to payment request `validUntil` and receipt `settledAt`.
 - **`sig.value` is validated as unpadded base64url before verification** (issue #33).
   `validateStructure` now rejects characters outside the base64url alphabet and requires the
   decoded value to be exactly 64 bytes, as `spec/COB-1.md` §4.2 requires, instead of relying on the

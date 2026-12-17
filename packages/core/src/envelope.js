@@ -98,8 +98,18 @@ export function assertInstant(value, label = 'timestamp') {
     );
   }
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    throw new ValidationError(`${label} is not a real date`, { field: label, value });
+  // `Date` rolls impossible values forward instead of refusing them: `2026-02-30` becomes
+  // 2 March and `24:00:00` becomes the next day. Compare the calendar part against the input so
+  // only an instant that actually exists is accepted, and keep milliseconds out of the
+  // comparison because `.5Z`, `.50Z` and `.500Z` are the same instant.
+  if (
+    Number.isNaN(date.getTime())
+    || date.toISOString().slice(0, 19) !== value.slice(0, 19)
+  ) {
+    throw new ValidationError(
+      `${label} must be an RFC 3339 UTC instant that names a real calendar date`,
+      { field: label, value },
+    );
   }
   return date;
 }

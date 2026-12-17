@@ -454,6 +454,32 @@ describe('validateStructure', () => {
     }
   });
 
+  it('rejects calendar dates and times that do not exist', () => {
+    for (const bad of [
+      '2026-02-29T00:00:00Z', // 2026 is not a leap year
+      '2026-02-30T00:00:00Z',
+      '2026-04-31T00:00:00Z',
+      '2026-01-01T24:00:00Z',
+      '2026-01-01T23:59:60Z',
+    ]) {
+      const e = envelope();
+      /** @type {any} */ (e).created = bad;
+      assert.throws(
+        () => validateStructure(e),
+        (error) => error instanceof ValidationError
+          && /must be an RFC 3339 UTC instant that names a real calendar date/.test(error.message),
+        `should reject ${bad}`,
+      );
+    }
+  });
+
+  it('accepts a leap day in a leap year', () => {
+    const e = envelope();
+    /** @type {any} */ (e).created = '2028-02-29T00:00:00Z';
+    /** @type {any} */ (e).expires = '2028-02-29T00:05:00Z';
+    assert.doesNotThrow(() => validateStructure(e));
+  });
+
   it('rejects a non-object', () => {
     for (const bad of [null, [], 'string', 42]) {
       assert.throws(() => validateStructure(bad), ValidationError);

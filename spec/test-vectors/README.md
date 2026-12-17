@@ -116,7 +116,7 @@ should map their own diagnostics to these labels:
 | `type` | `type` is not a registered message type |
 | `from` | `from` is not a well-formed COB agent id |
 | `to` | `to` is not a well-formed COB agent id |
-| `instant` | `created` or `expires` is not an RFC 3339 UTC instant |
+| `instant` | `created` or `expires` is not an RFC 3339 UTC instant, including a date or time that does not exist |
 | `expiry-order` | `expires` is not later than `created` |
 | `nonce` | `nonce` is unpadded base64url but decodes to fewer than 16 bytes |
 | `nonce-chars` | `nonce` is not unpadded base64url |
@@ -190,7 +190,8 @@ Covered:
 - §4.3: a signed `cob.message` verifies; a `body` changed after signing is refused as `signature`;
   an unsupported `cob` version is refused as `version`. Each member of §4.3 steps 1–3 is refused for
   its own reason when malformed: a non-object envelope, an empty `id`, an unregistered `type`, a
-  malformed `from` or `to`, a non-instant `created`, a short `nonce`, a `nonce` outside the
+  malformed `from` or `to`, a non-instant `created`, a non-existent calendar date or a time out of
+  range (both refused as `instant` by §5), a short `nonce`, a `nonce` outside the
   base64url alphabet, or a `body` that is not a plain object. `expires` not later than `created` is
   refused, as are a missing `sig`, a `sig.alg` other than `Ed25519`, a `sig.key` that differs from
   `from`, a `sig.value` that is not 64 bytes, and a `sig.value` outside the base64url alphabet. With
