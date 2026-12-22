@@ -1,9 +1,211 @@
 {
   "format": "cob-conformance-vectors/1",
   "specification": "spec/COB-1.md",
-  "sections": "§4.3, §5, §8.1, §8.4",
-  "provenance": "Hand-written from the rules in spec/COB-1.md §4.3, §5, §8.1 and §8.4, not exported from packages/core. A vector states what the specification requires; the runner checks one implementation against it. The envelope fixture was signed once over the canonical form; the private half was discarded and only the public key and signature are committed.",
+  "sections": "§2, §4.3, §5, §8.1, §8.4",
+  "provenance": "Hand-written from the rules in spec/COB-1.md §2, §4.3, §5, §8.1 and §8.4, not exported from packages/core. A vector states what the specification requires; the runner checks one implementation against it. The envelope fixture was signed once over the canonical form; the private half was discarded and only the public key and signature are committed.",
   "vectors": [
+    {
+      "name": "identity-accepts-a-well-formed-agent-id",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho"
+      },
+      "expected": {
+        "outcome": "accepted"
+      }
+    },
+    {
+      "name": "identity-accepts-the-full-base64url-alphabet",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agent:AAAAAAAAAAAAAAAAAAAA-_AAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "outcome": "accepted"
+      }
+    },
+    {
+      "name": "identity-refuses-a-bare-public-key",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-wrong-prefix",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agents:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-an-uppercase-prefix",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "COB:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-key-that-is-too-short",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrlth"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-key-that-is-too-long",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrlthoA"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-an-empty-key",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agent:"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-padded-key",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho="
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-plus-character",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agent:+TG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-slash-character",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agent:/TG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-dot-character",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agent:.TG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-space",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob: agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-trailing-newline",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agent:nTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho\n"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-non-ascii-character",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": "cob:agent:éTG6DPXImXosY3qQyDxqf92cxKdxvAmhC7khCsrltho"
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-null-agent-id",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": null
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
+    {
+      "name": "identity-refuses-a-numeric-agent-id",
+      "rule": "§2",
+      "operation": "validate-agent-id",
+      "input": {
+        "agentId": 42
+      },
+      "expected": {
+        "outcome": "refused",
+        "reason": "agent"
+      }
+    },
     {
       "name": "envelope-accepts-a-signed-message-inside-its-window",
       "rule": "§4.3",

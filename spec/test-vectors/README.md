@@ -4,15 +4,15 @@ Machine-readable vectors for testing an implementation of COB/1 and its extensio
 specification rather than against the reference implementation.
 
 This directory holds slices of issue [#5](https://github.com/withinaz/communityofbillions/issues/5).
-It now covers `cob.a2a` and the COB/1 envelope, amount and receipt-matching rules; the COB/1 identity
-and canonicalisation categories are still open.
+It now covers `cob.a2a` and the COB/1 identity, envelope, amount and receipt-matching rules; the
+COB/1 canonicalisation category is still open.
 
 ## Files
 
 | Path | Covers | Status |
 | --- | --- | --- |
 | `a2a/v1.json` | `spec/COB-A2A.md` §3–§7: declaration, message preconditions, the accept/`to` check, activation and echo | partial, see below |
-| `cob1/v1.json` | `spec/COB-1.md` §4.3, §5, §8.1 and §8.4: envelope verification, amounts, receipt matching | partial, see below |
+| `cob1/v1.json` | `spec/COB-1.md` §2, §4.3, §5, §8.1 and §8.4: agent ids, envelope verification, amounts, receipt matching | partial, see below |
 
 ## Format `cob-conformance-vectors/1`
 
@@ -54,6 +54,7 @@ A file is one JSON object:
 | `read-envelope` | `{ message, options }` | `{"outcome":"accepted","id":"env_…"}` |
 | `read-payment-status` | `{ message }` | `{"outcome":"status","status":"settled"}`, or `null` for an ignored annotation |
 | `check-payment-status` | `{ message, envelope }` | `{"outcome":"checked","status":"settled","contradiction":false}` |
+| `validate-agent-id` | `{ agentId }` | `{"outcome":"accepted"}` or a refusal |
 | `verify-envelope` | `{ envelope, now, expectTo? }` | `{"outcome":"accepted","id":"env_…"}` or a refusal |
 | `validate-amount` | `{ amount, decimals }` | `{"outcome":"accepted"}` or a refusal |
 | `compare-amounts` | `{ left, right, decimals }` | `{"outcome":"decided","equal":true|false}` |
@@ -102,7 +103,7 @@ should map their own diagnostics to these labels:
 | `required` | `required` is present and not `false` |
 | `uri` | `uri` is absent or is not this extension's URI |
 | `params` | `params` is not an object |
-| `agent` | `params.agent`, or the reader's own agent id, is not a well-formed COB agent id |
+| `agent` | `params.agent`, the reader's own agent id, or a `validate-agent-id` input is not a well-formed COB agent id |
 | `header-not-string` | a header argument is neither absent nor a string |
 | `options-not-object` | the options argument is not an object |
 | `extension-uri-missing` | the message does not list the extension URI in `extensions` |
@@ -140,7 +141,7 @@ report every failure into a conformance requirement.
 ## Provenance
 
 Each file records the specification its vectors were written from: `a2a/v1.json` from
-`spec/COB-A2A.md`, `cob1/v1.json` from `spec/COB-1.md` §4.3, §5 and §8. They were not exported from
+`spec/COB-A2A.md`, `cob1/v1.json` from `spec/COB-1.md` §2, §4.3, §5 and §8. They were not exported from
 `packages/core`, and a vector that merely recorded what the implementation happens to do would not be
 accepted. The Node runners in `packages/core/test/` demonstrate that the reference implementation
 passes them; that is a check on the implementation, not the source of the vectors.
@@ -187,6 +188,10 @@ Not covered yet, and deliberately so:
 
 Covered:
 
+- §2: a well-formed 53-character agent id is accepted, including both `-` and `_`; a bare key, a
+  wrong or uppercase prefix, keys shorter or longer than 43 characters, an empty key, padding,
+  characters outside the base64url alphabet, whitespace, non-ASCII characters and non-string values
+  are refused as `agent`.
 - §4.3: a signed `cob.message` verifies; a `body` changed after signing is refused as `signature`;
   an unsupported `cob` version is refused as `version`. Each member of §4.3 steps 1–3 is refused for
   its own reason when malformed: a non-object envelope, an empty `id`, an unregistered `type`, a
@@ -207,9 +212,9 @@ Covered:
 
 Not covered yet, and deliberately so:
 
-- **The identity and canonicalisation categories.** They are the rest of issue #5. The
-  canonicalisation refusals in §3 include values JSON cannot express (`undefined`, `NaN`, `bigint`,
-  cycles), so that file needs a documented value encoding rather than plain JSON.
+- **The canonicalisation category.** It is the rest of issue #5. The canonicalisation refusals in §3
+  include values JSON cannot express (`undefined`, `NaN`, `bigint`, cycles), so that file needs a
+  documented value encoding rather than plain JSON.
 - **`AMOUNT_MISSING` and `AMOUNT_UNCOMPARABLE`.** The reference implementation reports them, but §8.4
   does not name a failure code for an absent or incomparable amount, so they are not conformance
   claims yet.

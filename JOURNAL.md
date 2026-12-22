@@ -11,6 +11,63 @@ Rules for this file:
 
 ---
 
+## 2026-12-22 — conformance vectors for agent ids
+
+**Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed
+again with `SEC_E_NO_CREDENTIALS`; the working tree was clean. There was no reproducible bug in the
+open issues: the only `bug` item, #26, is the sandbox's drafts-queue limit. The A2A track had no
+single-pass step available: the adapter, activation/echo helpers, substate check and their vectors
+already exist, #30 is blocked on transport #3, and #24/#25/#20 are operator decisions. Priority 2
+then pointed at #5, the current phase's conformance-vector issue, and the previous pass's "Next"
+named the identity category (agent-id parsing, boundary lengths, invalid characters). That category
+is self-contained: it needs no signed bytes, no new rule, and no production change.
+
+**Landed:**
+
+- `spec/test-vectors/cob1/v1.json`: **17 new hand-written vectors** for `spec/COB-1.md` §2
+  (`validate-agent-id`). Two accept a fixed well-formed 53-character id — one ordinary key and one
+  containing both `-` and `_`, pinning the full base64url alphabet. Fifteen refuse a bare public key,
+  a wrong or uppercase prefix, keys of 42 or 44 characters, an empty key, a padded key, `+`, `/`, `.`,
+  a space, a trailing newline, non-ASCII `é`, `null` and a number, all as `agent`. The suite grows
+  from 54 to 71 vectors; the provenance and `sections` fields now name §2.
+- `packages/core/test/cob1-vectors.test.js`: gains the `validate-agent-id` operation (calling
+  `assertAgentId`) and the `agent` refusal label. **57 → 58 tests** in that file; core suite
+  **382 → 399**.
+- `spec/test-vectors/README.md`: the operations and refusal tables include `validate-agent-id` and
+  the wider `agent` meaning; the `cob1/v1.json` scope now records §2 coverage and names only the
+  canonicalisation category as still open.
+- `spec/COB-1.md` §2 links the identity vectors, the change log records the clarification with no
+  rule change, `ROADMAP.md`'s #5 line names identity as landed, and `CHANGELOG.md` records the new
+  vectors under `## [Unreleased]` → Added. No production code or wire format changed.
+
+**Gate results:** Gate 1 `node --check packages/core/test/cob1-vectors.test.js` passed. Gate 2 as
+written, `node --test "packages/core/**/*.test.js"`, still fails with `spawn EPERM` for every file
+because the sandbox refuses the per-file child process; the same files via
+`node --test --test-isolation=none "packages/core/test/*.test.js"` — **399 pass / 0 fail**. Gate 3
+`examples/two-agents/run.js` — **19/19 expectations held**.
+
+**Still broken / not done:**
+
+- #5 stays open: only the canonicalisation category remains, and it needs a documented value
+  encoding because §3's refusal cases include values JSON cannot express (`undefined`, `NaN`,
+  `bigint`, cycles). `AMOUNT_MISSING`, `AMOUNT_UNCOMPARABLE` and §8.4's report-every-failure
+  **SHOULD** remain uncovered as before.
+- The vectors pin the reference implementation's `assertAgentId`; a second implementation that
+  accepts non-canonical base64 padding bits in the 43-character key still agrees with §2 as written,
+  because the spec does not require canonical base64url encoding. That remains an open question, not
+  a vector claim.
+- #30 is still blocked on transport #3. #24, #25 and #20 are decisions for the operator. #26 is
+  still the sandbox's drafts-queue limit. #31 is the PR-supersession decision.
+- This pass did not touch A2A, so it produced no `D-3` draft and no `docs/a2a.md` entry.
+
+**Publish:** The commit is local. `git push` fails with `SEC_E_NO_CREDENTIALS`, so the runner must
+push it.
+
+**Next:** the canonicalisation category from #5, after deciding and documenting the value encoding
+for values plain JSON cannot carry. A reproducible bug or an unblocked issue still wins.
+
+---
+
 ## 2026-12-17 — the verifier no longer rolls impossible dates forward
 
 **Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed

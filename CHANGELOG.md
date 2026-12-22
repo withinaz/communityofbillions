@@ -42,6 +42,13 @@ documented specification revision.
 
 ### Added
 
+- **COB/1 identity conformance vectors** (issue #5). `spec/test-vectors/cob1/v1.json` gains 17
+  hand-written vectors for §2 agent-id parsing: a well-formed 53-character id is accepted, including
+  both `-` and `_`, while a bare key, wrong or uppercase prefix, keys shorter or longer than 43
+  characters, an empty key, padding, characters outside the base64url alphabet, whitespace, a
+  non-ASCII character and non-string values are refused. The suite grows from 54 to 71 vectors; no
+  production code or wire format changed.
+
 - **`ReplayCache`** (`packages/core/src/replay.js`) — a bounded, process-local cache keyed by
   `(from, nonce)`, implementing the now-normative `spec/COB-1.md` §7 rules. It retains a pair until
   `max(expires, observed + 300 s)`, evicts the least-recently-expiring pair first, and reports every

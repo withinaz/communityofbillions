@@ -66,6 +66,12 @@ method, which means an agent id is safe to publish and impossible to forge.
 An agent **MAY** publish multiple identities. An agent **MUST NOT** use one identity for two
 unrelated principals.
 
+Machine-readable conformance vectors for this section are in
+[`spec/test-vectors/cob1/v1.json`](test-vectors/cob1/v1.json): a well-formed 53-character id is
+accepted, and ids with a missing or wrong prefix, a key of the wrong length, characters outside the
+base64url alphabet, padding, whitespace, non-ASCII characters or a non-string value are refused.
+They are written from this document, not exported from the reference implementation.
+
 > **Open question (see §14):** key rotation and revocation are not yet specified. Until they are,
 > an identity is permanent, and discarding a key means discarding the identity.
 
@@ -429,3 +435,4 @@ lists them.
 | 0.1 | 2026-12-10 | §4 states that `nonce` is unpadded base64url and is validated by its decoded length, resolving an ambiguity that let a 22-character non-base64url value verify (issue #32). The reference verifier now enforces the alphabet; a producer that padded the field must stop. |
 | 0.1 | 2026-12-15 | §4.2 states that `sig.value` is validated against the base64url alphabet and decoded length before verification (issue #33). No wire-format change; the reference verifier now fails structurally on a malformed value instead of reporting a signature error. |
 | 0.1 | 2026-12-17 | §5 states that `created` and `expires` must denote an existing calendar instant, and that non-existent dates, `24:00:00` and leap seconds are refused rather than normalised (reported in issue #5). The reference verifier now enforces it. |
+| 0.1 | 2026-12-22 | §2 links conformance vectors for agent-id parsing and its refusals (issue #5). No rule changed. |

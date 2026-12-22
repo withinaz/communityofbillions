@@ -6,6 +6,7 @@ import {
   ExpiredError,
   SignatureError,
   ValidationError,
+  assertAgentId,
   compareAmounts,
   matchReceipt,
   parseAmountToBaseUnits,
@@ -22,6 +23,7 @@ const suite = JSON.parse(readFileSync(SUITE_PATH, 'utf8'));
  * @type {readonly string[]}
  */
 const OPERATIONS = Object.freeze([
+  'validate-agent-id',
   'validate-amount',
   'compare-amounts',
   'match-receipt',
@@ -57,6 +59,7 @@ const REFUSALS = Object.freeze({
   expired: { error: ExpiredError, message: /envelope has expired/ },
   'future-dated': { error: ExpiredError, message: /created in the future/ },
   'envelope-shape': { error: ValidationError, message: /envelope must be a plain object/ },
+  agent: { error: ValidationError, message: /must look like/ },
   id: { error: ValidationError, message: /id must be a non-empty string/ },
   type: { error: ValidationError, message: /type must be one of/ },
   from: { error: ValidationError, message: /from must look like/ },
@@ -81,6 +84,9 @@ const REFUSALS = Object.freeze({
  */
 function call(operation, input) {
   switch (operation) {
+    case 'validate-agent-id':
+      assertAgentId(input.agentId);
+      return null;
     case 'validate-amount':
       parseAmountToBaseUnits(input.amount, input.decimals);
       return null;
@@ -162,7 +168,7 @@ function check(vector) {
   }
 }
 
-describe('COB/1 conformance vectors — envelope, amounts and receipt matching', () => {
+describe('COB/1 conformance vectors — identity, envelope, amounts and receipt matching', () => {
   it('is a cob-conformance-vectors/1 suite for spec/COB-1.md', () => {
     assert.equal(suite.format, 'cob-conformance-vectors/1');
     assert.equal(suite.specification, 'spec/COB-1.md');
