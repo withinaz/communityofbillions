@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import {
+  CanonicalizationError,
   ExpiredError,
   SignatureError,
   ValidationError,
   assertAgentId,
+  canonicalize,
   compareAmounts,
   matchReceipt,
   parseAmountToBaseUnits,
@@ -23,6 +25,7 @@ const suite = JSON.parse(readFileSync(SUITE_PATH, 'utf8'));
  * @type {readonly string[]}
  */
 const OPERATIONS = Object.freeze([
+  'canonicalize',
   'validate-agent-id',
   'validate-amount',
   'compare-amounts',
@@ -52,6 +55,16 @@ const PROBLEMS = Object.freeze([
  * @type {Readonly<Record<string, { error: typeof ValidationError, message: RegExp }>>}
  */
 const REFUSALS = Object.freeze({
+  'non-finite': {
+    error: CanonicalizationError,
+    message: /NaN and Infinity have no canonical JSON representation/,
+  },
+  'unsupported-type': {
+    error: CanonicalizationError,
+    message: /(undefined has no canonical JSON representation|values cannot be serialised as JSON)/,
+  },
+  bigint: { error: CanonicalizationError, message: /BigInt has no canonical JSON representation/ },
+  circular: { error: CanonicalizationError, message: /circular reference detected/ },
   format: { error: ValidationError, message: /must be a non-negative decimal string/ },
   precision: { error: ValidationError, message: /has more precision than the asset supports/ },
   version: { error: ValidationError, message: /unsupported cob version/ },
@@ -78,12 +91,113 @@ const REFUSALS = Object.freeze({
 });
 
 /**
+ * Whether an encoded value is the array-hole tag. Holes are skipped while decoding an array;
+ * anywhere else the `hole` tag itself throws, which is deliberate.
+ *
+ * @param {unknown} encoded
+ * @returns {boolean}
+ */
+function isHole(encoded) {
+  return (
+    encoded !== null &&
+    typeof encoded === 'object' &&
+    !Array.isArray(encoded) &&
+    /** @type {Record<string, unknown>} */ (encoded).$ === 'hole'
+  );
+}
+
+/**
+ * Decode the canonicalisation value encoding documented in spec/test-vectors/README.md.
+ *
+ * Ordinary JSON is an encoded value. An object with a `$` member is a tag instead, which is how
+ * a vector names the values JSON cannot carry (NaN, undefined, bigint, functions, symbols,
+ * array holes) and how it builds a cycle (`object`/`array` with an `id`, then `ref`).
+ *
+ * @param {unknown} encoded
+ * @param {Map<string, object>} named objects and arrays already constructed under an `id`
+ * @returns {unknown}
+ */
+function decodeValue(encoded, named) {
+  if (Array.isArray(encoded)) {
+    const out = new Array(encoded.length);
+    for (let i = 0; i < encoded.length; i += 1) {
+      if (isHole(encoded[i])) continue;
+      out[i] = decodeValue(encoded[i], named);
+    }
+    return out;
+  }
+  if (encoded === null || typeof encoded !== 'object') return encoded;
+
+  const object = /** @type {Record<string, unknown>} */ (encoded);
+  if (!Object.hasOwn(object, '$')) {
+    /** @type {Record<string, unknown>} */
+    const out = {};
+    for (const [key, member] of Object.entries(object)) out[key] = decodeValue(member, named);
+    return out;
+  }
+
+  switch (object.$) {
+    case 'number':
+      switch (object.value) {
+        case '-0':
+          return -0;
+        case 'NaN':
+          return Number.NaN;
+        case 'Infinity':
+          return Number.POSITIVE_INFINITY;
+        case '-Infinity':
+          return Number.NEGATIVE_INFINITY;
+        default:
+          throw new Error(`unknown tagged number: ${String(object.value)}`);
+      }
+    case 'undefined':
+      return undefined;
+    case 'bigint':
+      return BigInt(/** @type {string} */ (object.value));
+    case 'function':
+      return () => {};
+    case 'symbol':
+      return Symbol('vector');
+    case 'hole':
+      throw new Error('array hole outside an array');
+    case 'ref': {
+      const id = /** @type {string} */ (object.id);
+      if (!named.has(id)) throw new Error(`ref to unknown id: ${id}`);
+      return named.get(id);
+    }
+    case 'object': {
+      /** @type {Record<string, unknown>} */
+      const out = {};
+      if (object.id !== undefined) named.set(/** @type {string} */ (object.id), out);
+      for (const [key, member] of /** @type {[string, unknown][]} */ (object.members)) {
+        out[key] = decodeValue(member, named);
+      }
+      return out;
+    }
+    case 'array': {
+      const items = /** @type {unknown[]} */ (object.items);
+      const out = new Array(items.length);
+      if (object.id !== undefined) named.set(/** @type {string} */ (object.id), out);
+      for (let i = 0; i < items.length; i += 1) {
+        if (isHole(items[i])) continue;
+        out[i] = decodeValue(items[i], named);
+      }
+      return out;
+    }
+    default:
+      throw new Error(`unknown value tag: ${String(object.$)}`);
+  }
+}
+
+/**
  * @param {string} operation
  * @param {Record<string, unknown>} input
  * @returns {unknown}
  */
 function call(operation, input) {
   switch (operation) {
+    case 'canonicalize':
+      return canonicalize(decodeValue(input.value, new Map()));
     case 'validate-agent-id':
       assertAgentId(input.agentId);
       return null;
@@ -144,6 +258,9 @@ function check(vector) {
         assert.equal(result, null);
       }
       return;
+    case 'canonical':
+      assert.equal(result, expected.canonical);
+      return;
     case 'decided':
       assert.equal(result, expected.equal);
       return;
@@ -168,7 +285,7 @@ function check(vector) {
   }
 }
 
-describe('COB/1 conformance vectors — identity, envelope, amounts and receipt matching', () => {
+describe('COB/1 conformance vectors — identity, canonical form, envelope, amounts and receipt matching', () => {
   it('is a cob-conformance-vectors/1 suite for spec/COB-1.md', () => {
     assert.equal(suite.format, 'cob-conformance-vectors/1');
     assert.equal(suite.specification, 'spec/COB-1.md');

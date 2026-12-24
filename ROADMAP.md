@@ -30,7 +30,7 @@ Goal: two agents on two machines, that have never met, can complete one paid tas
 - 🚧 Transport binding: HTTPS POST of a signed envelope
 - ✅ Replay cache with a bounded TTL window — `ReplayCache`, [`#4`](https://github.com/withinaz/communityofbillions/issues/4)
 - 🗓 Key rotation & revocation list
-- 🚧 Conformance test vectors (JSON) so other languages can validate themselves — `cob.a2a`, the COB/1 identity rules, amounts/receipt-matching rules, and the envelope's full §4.3/§5 rules landed (`spec/test-vectors/`); canonicalisation open — [#5](https://github.com/withinaz/communityofbillions/issues/5)
+- ✅ Conformance test vectors (JSON) so other languages can validate themselves — `cob.a2a` and the COB/1 identity, canonical form, envelope, amount and receipt-matching categories in `spec/test-vectors/`, run by the core test suite — [#5](https://github.com/withinaz/communityofbillions/issues/5)
 
 ## Phase 2 — Settlement 🗓
 

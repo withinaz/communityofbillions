@@ -42,6 +42,15 @@ documented specification revision.
 
 ### Added
 
+- **COB/1 canonicalisation conformance vectors** (issue #5). `spec/test-vectors/cob1/v1.json`
+  gains 22 hand-written vectors for §3: UTF-16 code-unit key order (including a surrogate-pair key),
+  no insignificant whitespace, string escaping and lone surrogates, non-ASCII strings kept literal,
+  ECMAScript number form, negative zero, arrays and holes, and the refusal of non-finite numbers,
+  `undefined`, functions, symbols, bigints and circular references. Values JSON cannot express are
+  written with a documented tag encoding in `spec/test-vectors/README.md`. The suite grows from 71
+  to 93 vectors; `packages/core/test/cob1-vectors.test.js` gains the `canonicalize` operation and
+  four refusal labels. No production code or wire format changed.
+
 - **COB/1 identity conformance vectors** (issue #5). `spec/test-vectors/cob1/v1.json` gains 17
   hand-written vectors for §2 agent-id parsing: a well-formed 53-character id is accepted, including
   both `-` and `_`, while a bare key, wrong or uppercase prefix, keys shorter or longer than 43

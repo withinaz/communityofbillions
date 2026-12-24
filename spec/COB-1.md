@@ -95,6 +95,13 @@ guarantee that. COB/1 therefore defines a canonical form:
 This is a strict subset of [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785). A document that is
 canonical under RFC 8785 and contains only the types above is canonical under COB/1, and vice versa.
 
+Machine-readable conformance vectors for this section are in
+[`spec/test-vectors/cob1/v1.json`](test-vectors/cob1/v1.json). They are written from this document,
+not exported from the reference implementation, and cover key order (including the UTF-16
+code-unit ordering), whitespace, string escaping, number rendering and negative zero, arrays and
+holes, and the refusal of non-finite numbers, `undefined`, functions, symbols, bigints and circular
+references.
+
 > **Note on money.** Amounts are **never** JSON numbers in COB/1. They are decimal strings (§8.1).
 > This removes floating-point representation from the signed bytes entirely.
 
@@ -436,3 +443,4 @@ lists them.
 | 0.1 | 2026-12-15 | §4.2 states that `sig.value` is validated against the base64url alphabet and decoded length before verification (issue #33). No wire-format change; the reference verifier now fails structurally on a malformed value instead of reporting a signature error. |
 | 0.1 | 2026-12-17 | §5 states that `created` and `expires` must denote an existing calendar instant, and that non-existent dates, `24:00:00` and leap seconds are refused rather than normalised (reported in issue #5). The reference verifier now enforces it. |
 | 0.1 | 2026-12-22 | §2 links conformance vectors for agent-id parsing and its refusals (issue #5). No rule changed. |
+| 0.1 | 2026-12-24 | §3 links conformance vectors for the canonical form and its refusals (issue #5). No rule changed. |

@@ -1,8 +1,8 @@
 {
   "format": "cob-conformance-vectors/1",
   "specification": "spec/COB-1.md",
-  "sections": "§2, §4.3, §5, §8.1, §8.4",
-  "provenance": "Hand-written from the rules in spec/COB-1.md §2, §4.3, §5, §8.1 and §8.4, not exported from packages/core. A vector states what the specification requires; the runner checks one implementation against it. The envelope fixture was signed once over the canonical form; the private half was discarded and only the public key and signature are committed.",
+  "sections": "§2, §3, §4.3, §5, §8.1, §8.4",
+  "provenance": "Hand-written from the rules in spec/COB-1.md §2, §3, §4.3, §5, §8.1 and §8.4, not exported from packages/core. A vector states what the specification requires; the runner checks one implementation against it. The envelope fixture was signed once over the canonical form; the private half was discarded and only the public key and signature are committed.",
   "vectors": [
     {
       "name": "identity-accepts-a-well-formed-agent-id",
@@ -205,6 +205,192 @@
         "outcome": "refused",
         "reason": "agent"
       }
+    },
+    {
+      "name": "canonical-sorts-object-keys-by-code-unit",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "b": 1, "a": 2, "c": 3 } },
+      "expected": { "outcome": "canonical", "canonical": "{\"a\":2,\"b\":1,\"c\":3}" }
+    },
+    {
+      "name": "canonical-sorts-keys-at-every-level",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "z": { "b": true, "a": null }, "a": [] } },
+      "expected": { "outcome": "canonical", "canonical": "{\"a\":[],\"z\":{\"a\":null,\"b\":true}}" }
+    },
+    {
+      "name": "canonical-orders-keys-by-utf16-code-unit-not-code-point",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "\ue000": 2, "\ud800\udc00": 1 } },
+      "expected": { "outcome": "canonical", "canonical": "{\"\ud800\udc00\":1,\"\ue000\":2}" }
+    },
+    {
+      "name": "canonical-emits-no-insignificant-whitespace",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "x": [{ "b": 2, "a": 1 }] } },
+      "expected": { "outcome": "canonical", "canonical": "{\"x\":[{\"a\":1,\"b\":2}]}" }
+    },
+    {
+      "name": "canonical-escapes-strings-as-json-does",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": "a\"b\\c\nd\t\u0001" },
+      "expected": { "outcome": "canonical", "canonical": "\"a\\\"b\\\\c\\nd\\t\\u0001\"" }
+    },
+    {
+      "name": "canonical-keeps-non-ascii-strings-unescaped",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": "café 😀" },
+      "expected": { "outcome": "canonical", "canonical": "\"café 😀\"" }
+    },
+    {
+      "name": "canonical-escapes-a-lone-surrogate",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": "\ud800" },
+      "expected": { "outcome": "canonical", "canonical": "\"\\ud800\"" }
+    },
+    {
+      "name": "canonical-writes-numbers-in-ecmascript-form",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "a": 0.000001, "b": 1e21, "c": 1e-7, "d": 5 } },
+      "expected": {
+        "outcome": "canonical",
+        "canonical": "{\"a\":0.000001,\"b\":1e+21,\"c\":1e-7,\"d\":5}"
+      }
+    },
+    {
+      "name": "canonical-normalises-negative-zero",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "a": { "$": "number", "value": "-0" } } },
+      "expected": { "outcome": "canonical", "canonical": "{\"a\":0}" }
+    },
+    {
+      "name": "canonical-renders-scalars-and-empty-containers",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": [null, true, false, {}, []] },
+      "expected": { "outcome": "canonical", "canonical": "[null,true,false,{},[]]" }
+    },
+    {
+      "name": "canonical-preserves-array-order",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": [3, 1, 2] },
+      "expected": { "outcome": "canonical", "canonical": "[3,1,2]" }
+    },
+    {
+      "name": "canonical-renders-array-holes-as-null",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": [1, { "$": "hole" }, 3] },
+      "expected": { "outcome": "canonical", "canonical": "[1,null,3]" }
+    },
+    {
+      "name": "canonical-allows-a-shared-object",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": {
+        "value": {
+          "$": "array",
+          "items": [
+            { "$": "object", "id": "shared", "members": [["x", 1]] },
+            { "$": "ref", "id": "shared" }
+          ]
+        }
+      },
+      "expected": { "outcome": "canonical", "canonical": "[{\"x\":1},{\"x\":1}]" }
+    },
+    {
+      "name": "canonical-refuses-nan",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "$": "number", "value": "NaN" } },
+      "expected": { "outcome": "refused", "reason": "non-finite" }
+    },
+    {
+      "name": "canonical-refuses-positive-infinity",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "$": "number", "value": "Infinity" } },
+      "expected": { "outcome": "refused", "reason": "non-finite" }
+    },
+    {
+      "name": "canonical-refuses-negative-infinity-in-a-member",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "a": 1, "b": { "$": "number", "value": "-Infinity" } } },
+      "expected": { "outcome": "refused", "reason": "non-finite" }
+    },
+    {
+      "name": "canonical-refuses-an-undefined-member",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "a": 1, "b": { "$": "undefined" } } },
+      "expected": { "outcome": "refused", "reason": "unsupported-type" }
+    },
+    {
+      "name": "canonical-refuses-a-function",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "f": { "$": "function" } } },
+      "expected": { "outcome": "refused", "reason": "unsupported-type" }
+    },
+    {
+      "name": "canonical-refuses-a-symbol",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "s": { "$": "symbol" } } },
+      "expected": { "outcome": "refused", "reason": "unsupported-type" }
+    },
+    {
+      "name": "canonical-refuses-a-bigint",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": { "value": { "amount": { "$": "bigint", "value": "10" } } },
+      "expected": { "outcome": "refused", "reason": "bigint" }
+    },
+    {
+      "name": "canonical-refuses-a-self-referencing-object",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": {
+        "value": {
+          "$": "object",
+          "id": "a",
+          "members": [["self", { "$": "ref", "id": "a" }]]
+        }
+      },
+      "expected": { "outcome": "refused", "reason": "circular" }
+    },
+    {
+      "name": "canonical-refuses-a-mutual-cycle",
+      "rule": "§3",
+      "operation": "canonicalize",
+      "input": {
+        "value": {
+          "$": "object",
+          "id": "a",
+          "members": [
+            [
+              "b",
+              {
+                "$": "object",
+                "id": "b",
+                "members": [["a", { "$": "ref", "id": "a" }]]
+              }
+            ]
+          ]
+        }
+      },
+      "expected": { "outcome": "refused", "reason": "circular" }
     },
     {
       "name": "envelope-accepts-a-signed-message-inside-its-window",

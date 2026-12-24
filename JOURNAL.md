@@ -11,6 +11,69 @@ Rules for this file:
 
 ---
 
+## 2026-12-24 — the canonical form gets its conformance vectors
+
+**Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed
+again with `SEC_E_NO_CREDENTIALS`; the working tree was clean. There was no reproducible bug to take
+priority 1: the only open `bug` at orientation was #26, the sandbox's drafts-queue limit (an
+operator/runner decision), and this pass opened #34 while working rather than fixing it, per the
+one-increment rule. The A2A track had no single-pass step available: #30 is blocked on transport #3,
+#24/#25/#20 are operator decisions, and the adapter, activation/echo helpers and §3–§7 vectors
+already exist. Priority 2 pointed at #5, the current phase's conformance-vector issue, and the
+previous pass's "Next" named its last open category, canonicalisation. The category was the one
+blocker: §3 refuses values JSON cannot express, so the vectors needed a documented encoding first.
+
+**Landed:**
+
+- `spec/test-vectors/cob1/v1.json`: **22 new hand-written vectors** for `spec/COB-1.md` §3 — 13
+  accepted and 9 refused. They pin UTF-16 code-unit key order (including a surrogate-pair key and
+  non-ASCII keys), key sorting at every level, no insignificant whitespace, string escaping
+  including a lone surrogate and non-ASCII kept literal, ECMAScript number rendering, negative zero,
+  scalars and empty containers, array order and holes, and a shared non-cyclic object. Refusals
+  cover NaN, ±Infinity, `undefined` as a member, a function, a symbol, a bigint, a self-reference
+  and a mutual cycle. The suite grows from 71 to 93 vectors; `sections` and `provenance` now name §3.
+- `spec/test-vectors/README.md`: defines the tagged value encoding (`$` objects) for the values JSON
+  cannot carry — number tags for `-0`/non-finite, `undefined`, `bigint`, `function`, `symbol`,
+  `hole`, `object`/`array` with optional `id`, and `ref`. A named node is registered before its
+  members decode, so `ref` can build a cycle or a shared value; unknown tags, unknown refs and a hole
+  outside an array fail in the runner. The README also records the `canonicalize` operation, the new
+  `canonical` outcome, four refusal labels and §3 coverage, and removes the canonicalisation gap.
+- `packages/core/test/cob1-vectors.test.js`: adds the `canonicalize` operation, the value decoder
+  and four refusal labels. **77 → 99 tests** in that file; core suite **399 → 421**.
+- `spec/COB-1.md` §3 links the vectors and the change log records it with no rule change. No
+  production code and no wire format changed.
+
+**Gate results:** Gate 1 `node --check packages/core/test/cob1-vectors.test.js` passed. Gate 2 as
+written, `node --test "packages/core/**/*.test.js"`, still fails with `spawn EPERM` for every file
+because the sandbox refuses the per-file child process; the same files via
+`node --test --test-isolation=none "packages/core/test/*.test.js"` — **421 pass / 0 fail**. Gate 3
+`examples/two-agents/run.js` — **19/19 expectations held**.
+
+**Still broken / not done:**
+
+- **New finding, opened as #34 and not fixed here** (one increment only): `canonicalize` uses
+  `Object.keys`, so an object with a symbol-keyed property canonicalises as if the property were not
+  there; §3 rule 6 says symbols must be rejected rather than omitted. Reproduced:
+  `canonicalize({ a: 1, [Symbol('x')]: 2 })` returns `{"a":1}`, the same bytes as `{ a: 1 }`. The
+  value encoding has no symbol-key syntax, so no vector covers this case.
+- #5's deliberately unpinned items remain: `AMOUNT_MISSING` and `AMOUNT_UNCOMPARABLE` are not named
+  by §8.4, and §8.4's report-every-failure **SHOULD** is not a conformance requirement. The vectors
+  check the reference implementation against the specification; no independent implementation has
+  been run against them.
+- #30 is still blocked on transport #3. #24, #25 and #20 are operator decisions; #26 is the
+  sandbox's drafts-queue limit; #31 is the PR-supersession decision; #28 is a settlement-rail
+  proposal.
+- This pass did not touch A2A, so it produced no `D-3` draft and no `docs/a2a.md` entry.
+
+**Publish:** The commit is local. `git push` fails with `SEC_E_NO_CREDENTIALS`, so the runner must
+push it. Issue #5 is closed with a comment naming the commit.
+
+**Next:** fix #34 (reject own symbol keys in `canonicalize`), or take an open Phase 1 item (#3
+transport, #2 registry server, #1 discovery document); #3 would also unblock #30 and the A2A
+activation/echo path. A reproducible bug still wins.
+
+---
+
 ## 2026-12-22 — conformance vectors for agent ids
 
 **Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed

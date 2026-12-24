@@ -3,16 +3,16 @@
 Machine-readable vectors for testing an implementation of COB/1 and its extensions against the
 specification rather than against the reference implementation.
 
-This directory holds slices of issue [#5](https://github.com/withinaz/communityofbillions/issues/5).
-It now covers `cob.a2a` and the COB/1 identity, envelope, amount and receipt-matching rules; the
-COB/1 canonicalisation category is still open.
+This directory holds the conformance vectors of issue
+[#5](https://github.com/withinaz/communityofbillions/issues/5). It covers `cob.a2a` and the COB/1
+identity, canonicalisation, envelope, amount and receipt-matching rules.
 
 ## Files
 
 | Path | Covers | Status |
 | --- | --- | --- |
 | `a2a/v1.json` | `spec/COB-A2A.md` §3–§7: declaration, message preconditions, the accept/`to` check, activation and echo | partial, see below |
-| `cob1/v1.json` | `spec/COB-1.md` §2, §4.3, §5, §8.1 and §8.4: agent ids, envelope verification, amounts, receipt matching | partial, see below |
+| `cob1/v1.json` | `spec/COB-1.md` §2, §3, §4.3, §5, §8.1 and §8.4: agent ids, canonical form, envelope verification, amounts, receipt matching | partial, see below |
 
 ## Format `cob-conformance-vectors/1`
 
@@ -54,6 +54,7 @@ A file is one JSON object:
 | `read-envelope` | `{ message, options }` | `{"outcome":"accepted","id":"env_…"}` |
 | `read-payment-status` | `{ message }` | `{"outcome":"status","status":"settled"}`, or `null` for an ignored annotation |
 | `check-payment-status` | `{ message, envelope }` | `{"outcome":"checked","status":"settled","contradiction":false}` |
+| `canonicalize` | `{ value }` — a value in the encoding below | `{"outcome":"canonical","canonical":"…"}` or a refusal |
 | `validate-agent-id` | `{ agentId }` | `{"outcome":"accepted"}` or a refusal |
 | `verify-envelope` | `{ envelope, now, expectTo? }` | `{"outcome":"accepted","id":"env_…"}` or a refusal |
 | `validate-amount` | `{ amount, decimals }` | `{"outcome":"accepted"}` or a refusal |
@@ -88,6 +89,33 @@ name a diagnostic. The `envelope` in these vectors carries only `type`: the rule
 message type, not on envelope validity, and a receiver must still pass an envelope it has already
 verified. The accepted-read gap below is where that verification belongs.
 
+### Value encoding for `canonicalize`
+
+`input.value` is a JSON value standing for the value to canonicalise. Ordinary JSON is itself.
+The §3 values JSON cannot express are written as tag objects: an object with a `$` member is
+always a tag, never a plain object.
+
+| Encoded value | Decodes to |
+| --- | --- |
+| `{"$": "number", "value": "-0"}` | negative zero; `"NaN"`, `"Infinity"` and `"-Infinity"` are the other allowed `value` strings |
+| `{"$": "undefined"}` | `undefined` |
+| `{"$": "bigint", "value": "10"}` | `BigInt("10")` |
+| `{"$": "function"}` | a function |
+| `{"$": "symbol"}` | a symbol |
+| `{"$": "hole"}` | an array hole; valid only as an element of an array |
+| `{"$": "object", "id"?: "a", "members": [["key", <encoded>], ...]}` | a plain object; used for a literal `$` key or to name a node for a reference |
+| `{"$": "array", "id"?: "a", "items": [<encoded>, ...]}` | an array; used to name an array or give it a hole |
+| `{"$": "ref", "id": "a"}` | the object or array already constructed under `id`; a reference to an enclosing node builds a cycle |
+
+A named node is registered before its members are decoded, so a `ref` may point at an enclosing
+`object`/`array` (a cycle) or at a previously constructed named node (a shared value). The runner
+refuses an unknown tag, an unknown `ref`, and a `hole` outside an array, so a typo in a vector
+fails rather than decoding to a different value.
+
+`expected.canonical` is the exact string the canonicaliser returns. The four refusal labels are
+`non-finite` (NaN or ±Infinity), `unsupported-type` (`undefined`, a function or a symbol),
+`bigint`, and `circular`.
+
 A refusal is written as:
 
 ```json
@@ -99,6 +127,10 @@ should map their own diagnostics to these labels:
 
 | Reason | What was refused |
 | --- | --- |
+| `non-finite` | `canonicalize` received `NaN`, `Infinity` or `-Infinity` |
+| `unsupported-type` | `canonicalize` received `undefined`, a function or a symbol |
+| `bigint` | `canonicalize` received a bigint |
+| `circular` | `canonicalize` received a circular reference |
 | `extension-not-object` | the declaration is not a JSON object |
 | `required` | `required` is present and not `false` |
 | `uri` | `uri` is absent or is not this extension's URI |
@@ -141,7 +173,7 @@ report every failure into a conformance requirement.
 ## Provenance
 
 Each file records the specification its vectors were written from: `a2a/v1.json` from
-`spec/COB-A2A.md`, `cob1/v1.json` from `spec/COB-1.md` §2, §4.3, §5 and §8. They were not exported from
+`spec/COB-A2A.md`, `cob1/v1.json` from `spec/COB-1.md` §2, §3, §4.3, §5 and §8. They were not exported from
 `packages/core`, and a vector that merely recorded what the implementation happens to do would not be
 accepted. The Node runners in `packages/core/test/` demonstrate that the reference implementation
 passes them; that is a check on the implementation, not the source of the vectors.
@@ -192,6 +224,12 @@ Covered:
   wrong or uppercase prefix, keys shorter or longer than 43 characters, an empty key, padding,
   characters outside the base64url alphabet, whitespace, non-ASCII characters and non-string values
   are refused as `agent`.
+- §3: object keys are sorted at every level, by UTF-16 code unit rather than code point (pinned by
+  a surrogate-pair key); there is no insignificant whitespace; strings are escaped as `JSON.stringify`
+  does, including a lone surrogate, while non-ASCII stays literal; numbers use the ECMAScript form
+  and negative zero becomes `0`; scalars, empty containers and array order are preserved; array
+  holes become `null`; and a shared, non-cyclic object is allowed. Non-finite numbers, `undefined`,
+  functions, symbols, bigints, self-references and mutual cycles are refused.
 - §4.3: a signed `cob.message` verifies; a `body` changed after signing is refused as `signature`;
   an unsupported `cob` version is refused as `version`. Each member of §4.3 steps 1–3 is refused for
   its own reason when malformed: a non-object envelope, an empty `id`, an unregistered `type`, a
@@ -212,9 +250,6 @@ Covered:
 
 Not covered yet, and deliberately so:
 
-- **The canonicalisation category.** It is the rest of issue #5. The canonicalisation refusals in §3
-  include values JSON cannot express (`undefined`, `NaN`, `bigint`, cycles), so that file needs a
-  documented value encoding rather than plain JSON.
 - **`AMOUNT_MISSING` and `AMOUNT_UNCOMPARABLE`.** The reference implementation reports them, but §8.4
   does not name a failure code for an absent or incomparable amount, so they are not conformance
   claims yet.
