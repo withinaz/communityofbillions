@@ -11,6 +11,51 @@ Rules for this file:
 
 ---
 
+## 2026-12-29 — canonicalize rejects symbol-keyed properties
+
+**Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed
+again with `SEC_E_NO_CREDENTIALS`; the working tree was clean. Priority 1 pointed at issue #34, a
+reproducible bug: `canonicalize({ a: 1, [Symbol('x')]: 2 })` returned `'{"a":1}'`, the same bytes as
+`{ a: 1 }`, because `writeObject` used `Object.keys` and silently skipped own symbol keys.
+`spec/COB-1.md` §3 rule 6 requires symbols to be rejected rather than omitted.
+
+**Landed:**
+
+- `packages/core/src/canonical.js`: `writeObject` now rejects any object or array with an own
+  symbol key (`Object.getOwnPropertySymbols(value).length > 0`), throwing a
+  `CanonicalizationError` that names the symbol-keyed properties. The check runs for arrays as well
+  as plain objects and catches non-enumerable symbol keys.
+- `packages/core/test/canonical.test.js`: one new test covers an enumerable symbol key on an object,
+  a non-enumerable symbol key, and a symbol key on an array. The suite grows from 421 to **422
+  tests**.
+- `CHANGELOG.md`: entry under `## [Unreleased]` → Fixed. No wire format changed and no spec edit was
+  needed; §3 already said this.
+
+**Gate results:** Gate 1 `node --check packages/core/src/canonical.js` and
+`node --check packages/core/test/canonical.test.js` passed. Gate 2 as written,
+`node --test "packages/core/**/*.test.js"`, still fails with `spawn EPERM` for every file because the
+sandbox refuses the per-file child process; the same files via
+`node --test --test-isolation=none "packages/core/test/*.test.js"` — **422 pass / 0 fail**. Gate 3
+`examples/two-agents/run.js` — **19/19 expectations held**.
+
+**Still broken / not done:**
+
+- #34 is fixed here and closed with a comment naming the commit.
+- Non-enumerable string keys are still skipped by `Object.keys`, as issue #34 notes; the spec does
+  not address them yet. No issue was opened for that this pass because it is a separate question.
+- The remaining open issues are unchanged: #30 is blocked on transport #3; #24, #25, #20 and #31
+  are decisions for the operator; #26 is the sandbox's drafts-queue limit; #28 is a settlement-rail
+  proposal; #3, #2, #1 are the remaining Phase 1 items; #12 is a docs diagram.
+- This pass did not touch A2A, so it produced no `D-3` draft and no `docs/a2a.md` entry.
+
+**Publish:** The commit is local. `git push` fails with `SEC_E_NO_CREDENTIALS`, so the runner must
+push it.
+
+**Next:** fix or scope non-enumerable own string keys in canonicalisation, or take an open Phase 1
+item (#3 transport would unblock #30). A reproducible bug still wins.
+
+---
+
 ## 2026-12-24 — the canonical form gets its conformance vectors
 
 **Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed

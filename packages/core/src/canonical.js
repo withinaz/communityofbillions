@@ -110,6 +110,13 @@ function writeObject(value, ancestors) {
   if (ancestors.has(value)) {
     throw new CanonicalizationError('circular reference detected while canonicalising');
   }
+  // `Object.keys` skips symbol keys, so allowing them here would make two distinct
+  // values share one byte stream. Reject them instead of omitting them.
+  if (Object.getOwnPropertySymbols(value).length > 0) {
+    throw new CanonicalizationError(
+      'symbol-keyed properties cannot be serialised as JSON; use a string key',
+    );
+  }
   ancestors.add(value);
 
   try {

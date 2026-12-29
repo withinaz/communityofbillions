@@ -79,6 +79,21 @@ describe('canonicalize', () => {
     assert.throws(() => canonicalize({ s: Symbol('x') }), CanonicalizationError);
   });
 
+  it('rejects symbol-keyed properties instead of omitting them', () => {
+    // Omitting the symbol key would make this collide with { a: 1 }.
+    assert.throws(
+      () => canonicalize({ a: 1, [Symbol('x')]: 2 }),
+      (error) => error instanceof CanonicalizationError && /symbol-keyed/.test(error.message),
+    );
+    // Own symbols are rejected even when non-enumerable, and on arrays too.
+    const nonEnumerable = {};
+    Object.defineProperty(nonEnumerable, Symbol('x'), { value: 1, enumerable: false });
+    assert.throws(() => canonicalize(nonEnumerable), CanonicalizationError);
+    const array = [1];
+    array[Symbol('x')] = 2;
+    assert.throws(() => canonicalize(array), CanonicalizationError);
+  });
+
   it('detects cycles rather than blowing the stack', () => {
     /** @type {any} */
     const node = { name: 'a' };

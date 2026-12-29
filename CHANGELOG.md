@@ -21,6 +21,10 @@ documented specification revision.
 
 ### Fixed
 
+- **`canonicalize` rejects symbol-keyed properties instead of omitting them** (issue #34).
+  `Object.keys` skipped own symbol keys, so `{ a: 1, [Symbol('x')]: 2 }` canonicalised to the same
+  bytes as `{ a: 1 }`. `canonicalize` now throws a `CanonicalizationError` when an object or array
+  has an own symbol key, as `spec/COB-1.md` §3 requires.
 - **Impossible calendar dates and times are refused instead of rolled forward** (reported in
   issue #5). `assertInstant` now checks that the RFC 3339 value round-trips to the same calendar
   date and time, so values such as `2026-02-29T00:00:00Z`, `2026-02-30T00:00:00Z`,
