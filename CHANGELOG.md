@@ -21,6 +21,12 @@ documented specification revision.
 
 ### Fixed
 
+- **`canonicalize` rejects non-enumerable own properties and non-index array properties instead
+  of omitting them.** `Object.keys` skipped them, so an object with a hidden `x` property and an
+  array with an extra non-index property canonicalised as if those properties were absent,
+  colliding with `{}` and the bare array respectively. Both now throw a `CanonicalizationError`,
+  consistent with the symbol-key rule. A non-enumerable array index is still read as an element;
+  an array's built-in `length` is allowed.
 - **`canonicalize` rejects symbol-keyed properties instead of omitting them** (issue #34).
   `Object.keys` skipped own symbol keys, so `{ a: 1, [Symbol('x')]: 2 }` canonicalised to the same
   bytes as `{ a: 1 }`. `canonicalize` now throws a `CanonicalizationError` when an object or array

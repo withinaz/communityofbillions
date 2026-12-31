@@ -11,6 +11,50 @@ Rules for this file:
 
 ---
 
+## 2026-12-31 — canonicalize rejects non-enumerable and non-index properties
+
+**Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed
+again with `SEC_E_NO_CREDENTIALS`; the working tree was clean. Priority 1 pointed at a reproducible
+bug left open by the previous pass: `canonicalize` used `Object.keys`, so an object with a
+non-enumerable own string property canonicalised exactly like the object without it, and an array
+with an extra string property canonicalised like the bare array. Both allow two distinct values to
+share one signed byte sequence.
+
+**Landed:**
+- `packages/core/src/canonical.js`: a new `assertRepresentableOwnProperties` check runs for every
+  object and array. Plain objects reject any own property that is not enumerable; arrays reject any
+  own string property other than `length` and their element indices (including non-enumerable
+  indices, which are still read as elements). Violations throw `CanonicalizationError`.
+- `packages/core/test/canonical.test.js`: one new test covers a non-enumerable object property, an
+  extra enumerable array property, a non-enumerable array property, and a non-enumerable array index
+  that is still accepted. The suite grows from 422 to **423 tests**.
+- `spec/COB-1.md` §3 rule 6 and the change log now state the rule explicitly; no wire-format change
+  for JSON values.
+- `CHANGELOG.md`: entry under `## [Unreleased]` → Fixed.
+
+**Gate results:** Gate 1 `node --check packages/core/src/canonical.js` and
+`node --check packages/core/test/canonical.test.js` passed. Gate 2 as written,
+`node --test "packages/core/**/*.test.js"`, still fails with `spawn EPERM` for every file because the
+sandbox refuses the per-file child process; the same files via
+`node --test --test-isolation=none "packages/core/test/*.test.js"` — **423 pass / 0 fail**. Gate 3
+`examples/two-agents/run.js` — **19/19 expectations held**.
+
+**Still broken / not done:**
+- The remaining open issues are unchanged: #30 is blocked on transport #3; #24, #25, #20, #31 and #6
+  are decisions for the operator; #26 is the sandbox's drafts-queue limit; #28 is a settlement-rail
+  proposal; #3, #2, #1 are the remaining Phase 1 items; #12 is a docs diagram.
+- The JS-specific edge is not in `spec/test-vectors/cob1/v1.json` because the tagged value encoding
+  has no syntax for non-enumerable properties; it is covered by the reference unit test only.
+- This pass did not touch A2A, so it produced no `D-3` draft and no `docs/a2a.md` entry.
+
+**Publish:** The commit is local. `git push` fails with `SEC_E_NO_CREDENTIALS`, so the runner must
+push it.
+
+**Next:** take an open Phase 1 item (#3 transport, #2 registry server, #1 discovery document), or a
+reproducible bug. #3 would also unblock #30 and the A2A activation/echo path.
+
+---
+
 ## 2026-12-29 — canonicalize rejects symbol-keyed properties
 
 **Attempted:** No dated directive names this pass, so `D-2` and §2 applied. `git pull --rebase` failed

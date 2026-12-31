@@ -94,6 +94,33 @@ describe('canonicalize', () => {
     assert.throws(() => canonicalize(array), CanonicalizationError);
   });
 
+  it('rejects non-enumerable own properties and non-index array properties instead of omitting them', () => {
+    // `Object.keys` skips these, so canonicalising them would collide with the empty object,
+    // or with the bare array, respectively.
+    const hidden = {};
+    Object.defineProperty(hidden, 'x', { value: 1, enumerable: false });
+    assert.throws(
+      () => canonicalize(hidden),
+      (error) => error instanceof CanonicalizationError && /non-enumerable/.test(error.message),
+    );
+
+    const withExtra = [1];
+    withExtra.note = 'ignored by JSON arrays';
+    assert.throws(
+      () => canonicalize(withExtra),
+      (error) => error instanceof CanonicalizationError && /array property/.test(error.message),
+    );
+
+    const hiddenArrayProp = [1];
+    Object.defineProperty(hiddenArrayProp, 'note', { value: 'hidden', enumerable: false });
+    assert.throws(() => canonicalize(hiddenArrayProp), CanonicalizationError);
+
+    // A non-enumerable array index is still an element and is read; only extra properties are refused.
+    const hiddenIndex = [];
+    Object.defineProperty(hiddenIndex, '0', { value: 1, enumerable: false });
+    assert.equal(canonicalize(hiddenIndex), '[1]');
+  });
+
   it('detects cycles rather than blowing the stack', () => {
     /** @type {any} */
     const node = { name: 'a' };

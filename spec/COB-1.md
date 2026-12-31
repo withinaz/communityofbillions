@@ -86,8 +86,10 @@ guarantee that. COB/1 therefore defines a canonical form:
 4. Numbers **MUST** be rendered in ECMAScript `Number::toString` form. Negative zero **MUST** be
    rendered as `0`.
 5. `NaN` and `Infinity` **MUST** be rejected — they have no canonical form.
-6. `undefined`, functions, and symbols **MUST** be rejected rather than omitted. Omitting a member
-   would let two distinct documents share one byte sequence, which is a signature-forgery vector.
+6. `undefined`, functions, and symbols **MUST** be rejected rather than omitted. Likewise an own
+   non-enumerable string property, and an array property that is neither an element nor `length`,
+   **MUST** be rejected. Omitting a member would let two distinct documents share one byte
+   sequence, which is a signature-forgery vector.
 7. `bigint` **MUST** be rejected. Large integers **MUST** be encoded as decimal strings.
 8. Array element order **MUST** be preserved. Array holes **MUST** become `null`.
 9. Circular references **MUST** be rejected.
@@ -444,3 +446,4 @@ lists them.
 | 0.1 | 2026-12-17 | §5 states that `created` and `expires` must denote an existing calendar instant, and that non-existent dates, `24:00:00` and leap seconds are refused rather than normalised (reported in issue #5). The reference verifier now enforces it. |
 | 0.1 | 2026-12-22 | §2 links conformance vectors for agent-id parsing and its refusals (issue #5). No rule changed. |
 | 0.1 | 2026-12-24 | §3 links conformance vectors for the canonical form and its refusals (issue #5). No rule changed. |
+| 0.1 | 2026-12-31 | §3 clarifies that non-enumerable own string properties and non-element array properties are refused rather than omitted, matching the existing rule against silent omission. No wire-format change for JSON values. |

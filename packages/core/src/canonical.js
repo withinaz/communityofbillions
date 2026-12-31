@@ -110,13 +110,15 @@ function writeObject(value, ancestors) {
   if (ancestors.has(value)) {
     throw new CanonicalizationError('circular reference detected while canonicalising');
   }
-  // `Object.keys` skips symbol keys, so allowing them here would make two distinct
-  // values share one byte stream. Reject them instead of omitting them.
+  // `Object.keys` skips symbol keys and non-enumerable own properties, and arrays skip
+  // non-index properties. Allowing them here would make two distinct values share one byte
+  // stream. Reject them instead of omitting them.
   if (Object.getOwnPropertySymbols(value).length > 0) {
     throw new CanonicalizationError(
       'symbol-keyed properties cannot be serialised as JSON; use a string key',
     );
   }
+  assertRepresentableOwnProperties(value);
   ancestors.add(value);
 
   try {
@@ -140,6 +142,39 @@ function writeObject(value, ancestors) {
     return `{${parts.join(',')}}`;
   } finally {
     ancestors.delete(value);
+  }
+}
+
+/**
+ * Reject own string-keyed properties the canonical form cannot carry.
+ *
+ * On a plain object every own enumerable string key is a member, so a non-enumerable own
+ * key would be silently omitted by `Object.keys`. On an array only its elements and its
+ * built-in `length` belong to the JSON value, so any other own string key would be omitted.
+ * Either omission would let two distinct values canonicalise to identical bytes.
+ *
+ * @param {object} value
+ * @throws {CanonicalizationError}
+ */
+function assertRepresentableOwnProperties(value) {
+  if (Array.isArray(value)) {
+    for (const name of Object.getOwnPropertyNames(value)) {
+      if (name === 'length') continue;
+      if (/^(?:0|[1-9]\d*)$/.test(name) && Number(name) < value.length) continue;
+      throw new CanonicalizationError(
+        `array property ${JSON.stringify(name)} has no canonical JSON representation`,
+      );
+    }
+    return;
+  }
+
+  const enumerable = new Set(Object.keys(value));
+  for (const name of Object.getOwnPropertyNames(value)) {
+    if (!enumerable.has(name)) {
+      throw new CanonicalizationError(
+        `non-enumerable property ${JSON.stringify(name)} has no canonical JSON representation`,
+      );
+    }
   }
 }
 
